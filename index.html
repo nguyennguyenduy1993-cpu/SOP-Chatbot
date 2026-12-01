@@ -287,7 +287,7 @@ function build(){IDX={df:new Map(),d:[],avg:1};let tot=0;
   IDX.avg=C.chunks.length?tot/C.chunks.length:1}
 const rank=r=>ROLES.indexOf(r);
 const canSee=code=>DOC[code]&&rank(S.role)>=rank(DOC[code].minRole||"Employee");
-function machineOf(q){const s=strip(q.toLowerCase());if(/xfd/.test(s))return"XFD";if(/gold\s*medal/.test(s))return"Gold Medal";if(/cretor/.test(s))return"Cretors";return(S.cinema&&S.machines[S.cinema])||null}
+function machineOf(q){const s=strip(q.toLowerCase());if(/xfd/.test(s))return"XFD";if(/medal|gold\s*m/.test(s))return"Gold Medal";if(/cretor/.test(s))return"Cretors";return(S.cinema&&S.machines[S.cinema])||null}
 function factor(code,m){const d=DOC[code];let f=1;if(d.machine&&m)f*=d.machine===m?1.6:.15;if(d.cinemas&&S.cinema&&!d.cinemas.map(cn).includes(S.cinema))f*=.3;return f}
 function search(q){const f=[...new Set(feats(q,1))],N=IDX.d.length,m=machineOf(q),out=[];
   IDX.d.forEach((d,i)=>{const c=C.chunks[i];if(!canSee(c.doc))return;let s=0;
@@ -410,18 +410,23 @@ async function loadBrain(){if(!ST)return;try{BRAIN=await ST.brainAll()||{}}catch
 /* Hỏi lại cho rõ: vị trí, khu vực, thời điểm. Chỉ hỏi khi các đoạn SOP tìm được thật sự chia theo các nhóm đó */
 const FACETS=[
  {k:"role",q:"Bạn cần hướng dẫn cho vị trí nào?",v:{"Quản lý rạp":["quản lý rạp","cinema manager","cm","quản lý"],"Giám sát / trưởng ca":["giám sát","supervisor","cos","trưởng ca"],"Nhân viên":["nhân viên","staff","guest service","barista"],"Tạp vụ / đơn vị vệ sinh":["tạp vụ","đơn vị vệ sinh","nhà thầu vệ sinh","nhân viên vệ sinh"]}},
- {k:"area",q:"Ở khu vực nào?",v:{"Phòng chiếu":["phòng chiếu","ghế ngồi","màn hình"],"Sảnh":["sảnh","lobby"],"Quầy bắp nước":["quầy","bắp","f&b","concession"],"Nhà vệ sinh":["nhà vệ sinh","toilet","wc"],"Kho":["kho"],"Phòng máy":["phòng máy","máy chiếu"]}},
+ {k:"area",q:"Ở khu vực nào?",v:{"Phòng chiếu":["phòng chiếu","ghế ngồi","màn hình"],"Sảnh":["sảnh","lobby"],"Quầy bắp nước":["quầy","f&b","concession","quầy bắp"],"Nhà vệ sinh":["nhà vệ sinh","toilet","wc"],"Kho":["kho"],"Phòng máy":["phòng máy","máy chiếu"]}},
  {k:"time",q:"Vào thời điểm nào?",v:{"Đầu ngày / mở cửa":["đầu ngày","mở cửa","đầu ca","trước giờ mở"],"Giữa các suất chiếu":["giữa suất","sau mỗi suất","sau suất","giữa ca","giữa các suất"],"Cuối ngày / đóng cửa":["cuối ngày","đóng cửa","cuối ca"],"Định kỳ tuần / tháng":["hằng tuần","hàng tuần","hằng tháng","hàng tháng","định kỳ"]}}];
 const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 const FRE={};for(const f of FACETS)for(const[v,ts]of Object.entries(f.v))FRE[f.k+"|"+v]=new RegExp("(^|[^a-z0-9])("+ts.map(t=>reEsc(strip(t.toLowerCase()))).join("|")+")(?![a-z0-9])");
 const low=c=>c._s||(c._s=strip((c.title+" "+c.text).toLowerCase()));
 const isMeta=c=>c.sec==="0"||/thông tin tài liệu|kiểm soát ban hành|bảng theo dõi|sửa đổi/i.test(c.title);
 let FOCUS=[];
-function facetClarify(q,res,chosen){const qs=strip(q.toLowerCase()),seen=new Set(),top=[];
-  for(const r of res){const c=C.chunks[r.i],k=c.doc+"|"+c.sec;if(isMeta(c)||seen.has(k))continue;seen.add(k);top.push(c);if(top.length>=10)break}
-  if(top.length<2)return null;
-  for(const f of FACETS){if(chosen[f.k])continue;const vals=Object.keys(f.v);if(vals.some(v=>FRE[f.k+"|"+v].test(qs)))continue;
-    const fs=FSTAT[f.k]||{},cnt=vals.map(v=>[v,top.filter(c=>FRE[f.k+"|"+v].test(low(c))).length]).filter(x=>x[1]>0).sort((a,b)=>((fs[fk(b[0])]||0)-(fs[fk(a[0])]||0))||(b[1]-a[1]));
+/* Chỉ hỏi lại khi: câu hỏi không phải hỏi trình tự/định lượng cụ thể, không có đoạn nào trội hẳn,
+   ý định câu hỏi khớp với loại câu hỏi lại, và các phương án thật sự phân biệt các đoạn SOP đang có */
+const FINTENT={role:/(nhiem vu|trach nhiem|phan cong|vai tro|cong viec cua|lam gi)/,area:/(ve sinh|don dep|khu vuc|o dau|sap xep|trat tu)/,time:/(khi nao|luc nao|thoi diem|bao gio|dinh ky|ve sinh|kiem tra|cong viec)/};
+function facetClarify(q,res,chosen){const qs=strip(q.toLowerCase());
+  if(/(thu tu|trinh tu|cach lam|cac buoc|bao nhieu|dinh luong|nhiet do|bao lau|may phut|nhu the nao la dung|dung khong|co duoc)/.test(qs))return null;
+  const seen=new Set(),top=[];for(const r of res){const c=C.chunks[r.i],k=c.doc+"|"+c.sec;if(isMeta(c)||seen.has(k))continue;seen.add(k);top.push({c,s:r.s});if(top.length>=8)break}
+  if(top.length<2||top[0].s>=1.5*top[1].s)return null;
+  const cand=top.filter(x=>x.s>=top[0].s*.55).map(x=>x.c);if(cand.length<2)return null;
+  for(const f of FACETS){if(chosen[f.k]||!FINTENT[f.k].test(qs)||(f.k==="role"&&/(^| )(ai|nguoi nao|bo phan nao|cap nao)( |$)/.test(qs)))continue;const vals=Object.keys(f.v);if(vals.some(v=>FRE[f.k+"|"+v].test(qs)))continue;
+    const fs=FSTAT[f.k]||{},cnt=vals.map(v=>[v,cand.filter(c=>FRE[f.k+"|"+v].test(low(c))).length]).filter(x=>x[1]>0&&x[1]<cand.length).sort((a,b)=>((fs[fk(b[0])]||0)-(fs[fk(a[0])]||0))||(b[1]-a[1]));
     if(cnt.length>=2)return{facet:f.k,question:f.q,options:cnt.slice(0,4).map(x=>x[0])}}
   return null}
 function focusText(text,q){const kw=[...new Set(toks(q).map(strip).filter(w=>!STOPS.has(w)&&w.length>1))],lines=text.split("\n");
