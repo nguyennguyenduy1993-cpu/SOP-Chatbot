@@ -654,9 +654,9 @@ $("#kd").addEventListener("change",async e=>{const i=e.target.closest("[data-att
 /* ---------- Upload SOP (AM) ---------- */
 const UPQ=[];
 $("#upb").addEventListener("click",()=>{$("#up").hidden=!$("#up").hidden;if($("#up").hidden){UPQ.length=0;drawUp()}});
-$("#upf").addEventListener("change",e=>{upFiles(e.target.files);e.target.value=""});
+$("#upf").addEventListener("change",e=>{upFiles([...e.target.files]);e.target.value=""});
 const dz=$("#drop");dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag")});dz.addEventListener("dragleave",()=>dz.classList.remove("drag"));
-dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("drag");upFiles(e.dataTransfer.files)});
+dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("drag");upFiles([...e.dataTransfer.files])});
 const DRE="(\\d{1,2}\\/\\d{1,2}\\/\\d{4})";
 function guessMeta(name,text,pages){text=String(text).normalize("NFC");name=name.normalize("NFC");const base=name.replace(/\.[^.]+$/,""),fm=base.match(/^([A-Z]+\.[A-Z&]+-[A-Z]+\d+(?:\.\d+)?)/i),lf=base.match(/LBH\s*0?(\d{1,2})/i);
   const g=re=>{const m=text.match(re);return m?m[1].trim():""};
@@ -685,7 +685,8 @@ function chunkSop(pages,code,excel){const out=[];let cur=null;
       if(cur.text.length+l.length>1400){const s=cur.sec,t=cur.title,pt=cur.part;push();cur={sec:s,title:t,page:p.n,part:pt+1,text:""}}
       cur.text+=(cur.text?"\n":"")+l}}
   push();return out.map((c,i)=>({id:code+"#"+i,doc:code,...c}))}
-async function upFiles(list){for(const f of list){const it={f,id:"u"+Date.now()+Math.random().toString(36).slice(2,6),state:"read"};UPQ.unshift(it);drawUp();
+async function upFiles(list){const items=[...list].map(f=>({f,id:"u"+Date.now()+Math.random().toString(36).slice(2,8),state:"wait"}));UPQ.unshift(...items);drawUp();
+  for(const it of items){const f=it.f;if(!UPQ.includes(it))continue;it.state="read";drawUp();
   try{const n=f.name.toLowerCase();let pages,excel=false;
     if(n.endsWith(".pdf"))pages=await pdfPages(f);
     else if(/\.(xlsx|xls)$/.test(n)){pages=(await xlsSheets(f)).map((s,i)=>({n:i+1,text:s.text,sheet:s.name}));excel=true}
@@ -710,6 +711,7 @@ async function doSave(it,v){if(!ST){it.state="err";it.msg="Chưa kết nối nơ
   catch(x){it.state="err";it.msg="Không lưu được: "+(x&&x.message||"lỗi kết nối")}}
 const LBL={code:"Mã SOP",lbh:"Lần ban hành",issued:"Ngày ban hành",effective:"Ngày hiệu lực",title:"Tên tài liệu"};
 function drawUp(){$("#upl").innerHTML=UPQ.map(it=>{const m=it.meta||{},head=(st,cls)=>`<div class="uph"><b>${esc(it.f.name)}</b><span class="st ${cls}">${st}</span></div>`;
+  if(it.state==="wait")return`<div class="upc">${head("Đang chờ","")}</div>`;
   if(it.state==="read")return`<div class="upc">${head("Đang đọc file…","")}</div>`;
   if(it.state==="saving")return`<div class="upc">${head("Đang cập nhật kho…","")}</div>`;
   if(it.state==="err")return`<div class="upc">${head("Không nhận","warn")}<p>${esc(it.msg)}</p></div>`;
