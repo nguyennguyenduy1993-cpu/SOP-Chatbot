@@ -521,7 +521,7 @@ function extractive(q,ctx,max=2){const it=intentOf(q);
   pick.sort((a,b)=>b.v-a.v);
   if(!pick.length)return{status:"notfound"};
   const use=pick.filter((p,n)=>n===0||(p.v>=pick[0].v*.8&&p.kl.cov>=.5)).slice(0,max);
-  if(pick[0].kl.cov<.35||(it==="num"&&!/\d+[.,]\d+|\d+\s*(%|°|đ|vnđ|ml|lít|l\b|kg|gr?\b|oz|phút|giờ|ngày|tuần|tháng|lần|p\b|cái|ly|hộp|người)/i.test(pick[0].kl.lines.join(" ")))){const o=mk(use.slice(0,2));o.weak=true;return o}
+  if(pick[0].kl.cov<.35||(it==="num"&&!/\d+[.,]\d+|\d+\s*(%|°|đ|vnđ|ml|lít|l\b|kg|gr?\b|oz|phút|giờ|ngày|tuần|tháng|lần|p\b|cái|ly|hộp|người)/i.test(pick[0].kl.lines.join(" ")))){const o=mk(use.slice(0,2));o.weak=true;o.cits.forEach(c=>c.table=false);return o}
   return mk(use);
   function mk(use){
   const sc=score(q,[],use.map(p=>C.chunks[p.i].text).join(" "),true);
@@ -575,7 +575,7 @@ function render(o){for(const k of["steps","cits","srcs","rel","files","ferr"])o[
   else if(o.summary){h=`<p class="short">${esc(o.summary.label||"Tóm tắt")} ${esc(o.summary.code)} · ${esc(o.summary.title)}</p><ol class="sum">${o.cits.map((c,ci)=>`<li><span>${esc(c.quote)}</span><small>Mục ${esc(c.stitle)} · Tr.${esc(c.page)}${pdfOf(DOC[c.code])?`<button class="vbtn" data-act="view" data-ci="${ci}">Xem trong SOP</button>`:""}</small></li>`).join("")}</ol>`+fe;
     h+=`<div class="acts"><button class="btn" data-act="copy">Sao chép</button>${dl||CFG?'<button class="btn" data-act="pdf">Xuất PDF</button>':""}<button class="btn${o.fb==="up"?" on":""}" data-act="up">Hữu ích</button><button class="btn${o.fb==="down"?" on":""}" data-act="down">Chưa đúng</button></div>`}
   else if(o.extractive){if(o.weak)h+=`<p class="short">Chưa thấy SOP nào trả lời trực tiếp câu hỏi này.</p><p class="note">Câu hỏi đã được ghi nhận vào danh sách SOP còn thiếu. Dưới đây là nội dung gần nhất để tham khảo.</p>`;if(o.scopeMiss)h+=`<p class="short">Kho SOP chưa có nội dung riêng cho ${esc(o.scopeMiss)}.</p><p class="note">Câu hỏi đã được ghi nhận vào danh sách SOP còn thiếu. Dưới đây là nội dung chung gần nhất, không dành riêng cho phạm vi này.</p>`;else if(o.scope&&o.scope.length)h+=`<span class="pill">${esc(o.scope.join(" · "))}</span>`;
-    h+=o.cits.map((c,ci)=>`<div class="exb">${ci?'<h4 class="sub">CŨNG LIÊN QUAN</h4>':""}${c.table?(pdfOf(DOC[c.code])?`<div class="tsnip" data-n="${n}" data-ci="${ci}"><p class="wait">Đang lấy bảng từ SOP…</p></div>`:`<pre class="ttxt">${esc(c.tq||c.quote)}</pre>`):(c.key&&c.key.length?c.key:[c.quote]).map(l=>`<p class="key">${esc(l)}</p>`).join("")}<p class="srcl">Theo ${esc(c.code)}${c.stitle?" · "+esc(c.stitle):""} · Tr.${esc(c.page)}${pdfOf(DOC[c.code])?`<button class="vbtn" data-act="view" data-ci="${ci}">Xem trong SOP</button>`:""}</p>${c.key&&c.key.length?`<details><summary>Xem đoạn đầy đủ</summary><blockquote>${esc(c.quote)}</blockquote></details>`:""}</div>`).join("")+fe;
+    h+=o.cits.map((c,ci)=>`<div class="exb">${ci?'<h4 class="sub">CŨNG LIÊN QUAN</h4>':""}${c.table&&DOC[c.code]&&DOC[c.code].scan&&c.key&&c.key.length?c.key.map(l=>`<p class="key">${esc(l)}</p>`).join(""):""}${c.table?(pdfOf(DOC[c.code])?`<div class="tsnip" data-n="${n}" data-ci="${ci}"><p class="wait">Đang lấy bảng từ SOP…</p></div>`:`<pre class="ttxt">${esc(c.tq||c.quote)}</pre>`):(c.key&&c.key.length?c.key:[c.quote]).map(l=>`<p class="key">${esc(l)}</p>`).join("")}<p class="srcl">Theo ${esc(c.code)}${c.stitle?" · "+esc(c.stitle):""} · Tr.${esc(c.page)}${pdfOf(DOC[c.code])?`<button class="vbtn" data-act="view" data-ci="${ci}">Xem trong SOP</button>`:""}</p>${c.key&&c.key.length?`<details><summary>Xem đoạn đầy đủ</summary><blockquote>${esc(c.quote)}</blockquote></details>`:""}</div>`).join("")+fe;
     h+=`<div class="acts"><button class="btn" data-act="copy">Sao chép</button>${dl||CFG?'<button class="btn" data-act="pdf">Xuất PDF</button>':""}<button class="btn${o.fb==="up"?" on":""}" data-act="up">Hữu ích</button><button class="btn${o.fb==="down"?" on":""}" data-act="down">Chưa đúng</button></div>`}
   else if(o.status==="clarify"){h=`<p class="short">Rạp đang dùng nồi rang bắp nào?</p><div class="acts">${Object.keys(MACH).map(m=>`<button class="btn" data-act="mach" data-m="${esc(m)}">${esc(m)}</button>`).join("")}</div>`}
   else{const[k,lb]=lvl(o.conf.pct);if(k==="l"&&!o.extractive)a.classList.add("low");
@@ -758,7 +758,7 @@ function guessMeta(name,text,pages){text=String(text).normalize("NFC");name=name
 function shingles(t){const w=toks(t).map(strip),s=new Set();for(let i=0;i+2<w.length;i++)s.add(w[i]+" "+w[i+1]+" "+w[i+2]);return s}
 function sameContent(text,code){const cur=(VERS[code]||[])[0];if(!cur)return 0;const ch=cur.src==="base"?BASE.chunks.filter(c=>c.doc===code):(UPCH[cur.key]||[]);
   const A=shingles(text),B=shingles(ch.map(c=>c.text).join("\n"));if(!A.size||!B.size)return 0;let n=0;for(const x of A)if(B.has(x))n++;return n/A.size}
-function chunkSop(pages,code,excel){const out=[];let cur=null;
+function chunkSop(pages,code,excel,scan){if(scan)return pages.flatMap(p=>{const out=[],t=p.text;for(let i=0,k=0;i<t.length;i+=1400,k++)out.push({sec:String(p.n),title:"Trang "+p.n,page:p.n,part:k+1,text:t.slice(i,i+1400)});return out}).map((c,i)=>({id:code+"#"+i,doc:code,...c}));const out=[];let cur=null;
   const push=()=>{if(cur&&cur.text.trim())out.push(cur);cur=null};
   const start=(sec,title,page)=>{push();cur={sec,title,page,part:1,text:""}};
   for(const p of pages){
@@ -827,7 +827,7 @@ function alertCard(card,m){const e=card.querySelector("[data-e]");if(e){e.textCo
 function dupMsg(code,lbh){code=String(code||"").toUpperCase();lbh=String(lbh||"").padStart(2,"0");const vs=VERS[code]||[];
   if(vs.some(x=>String(x.lbh).padStart(2,"0")===lbh))return`Trùng: ${code} LBH ${lbh} đã có trong kho. Không nhận bản này.`;
   if(vs.length&&+lbh<+vs[0].lbh)return`${code} đang dùng LBH ${vs[0].lbh}. Bản LBH ${lbh} cũ hơn nên không nhận.`;return""}
-async function saveSop(it,v){const key=(v.code+"_LBH"+v.lbh).replace(/[^A-Za-z0-9_-]/g,"-"),chunks=chunkSop(it.pages,v.code,it.excel),parts=Math.ceil(chunks.length/15);
+async function saveSop(it,v){const key=(v.code+"_LBH"+v.lbh).replace(/[^A-Za-z0-9_-]/g,"-"),chunks=chunkSop(it.pages,v.code,it.excel,it.scan),parts=Math.ceil(chunks.length/15);
   let pdfUrl="";if(/\.pdf$/i.test(it.f.name)){try{pdfUrl=await ST.upload(it.f)}catch{}}
   for(let i=0;i<parts;i++)await ST.setPart(key,i,chunks.slice(i*15,i*15+15));
   const acc=v.minRole==="Employee"?"Mọi nhân viên":"Từ "+v.minRole;
@@ -897,7 +897,7 @@ function brainTable(){const rows=Object.entries(BRAIN).filter(([k,e])=>e&&e.kws)
 /* Đọc lại nội dung từ file gốc đã lưu (sửa chữ bị tách sai, chia mục sai) mà không cần upload lại */
 async function reindex(key){const u=UP.find(x=>x.key===key),d=u&&DOC[u.code];const url=u&&(PDFMAP[docKey(u)]||u.pdfUrl);if(!u||!url)throw new Error("không có file gốc");
   const bytes=await ST.fetchFile(url);let pages=await pdfPages(bytes),scan=false;if(sparse(pages)){scan=true;pages=await ocrPdf(bytes)}
-  const chunks=chunkSop(pages,u.code,false),parts=Math.ceil(chunks.length/15);for(let i=0;i<parts;i++)await ST.setPart(key,i,chunks.slice(i*15,i*15+15));
+  const chunks=chunkSop(pages,u.code,false,scan||!!u.scan),parts=Math.ceil(chunks.length/15);for(let i=0;i<parts;i++)await ST.setPart(key,i,chunks.slice(i*15,i*15+15));
   for(let i=parts;i<(u.parts||0);i++)await ST.setPart(key,i,[]).catch(()=>{});
   await ST.setDoc(key,{...u,scan:scan||!!u.scan,parts,n:chunks.length,pages:pages.length,reidx:Date.now()})}
 $("#adm").addEventListener("click",async e=>{const ri=e.target.closest("[data-reidx]"),ra=e.target.closest("#reall");
