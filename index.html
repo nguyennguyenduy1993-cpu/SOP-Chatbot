@@ -147,6 +147,7 @@ td.n{white-space:nowrap}tr.sel td{background:var(--soft)}
 .exb+.exb{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.exb .sub{margin:0 0 6px!important}
 .tsnip{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:6px}.tsnip .pvp{box-shadow:none}.tsnip canvas{max-width:none}
 .ttxt{margin:0 0 6px;padding:10px 12px;background:var(--tint);border-radius:8px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+.fok{color:var(--grn);font-weight:700}.fno{color:var(--mut)}
 .key{margin:0 0 6px;font-size:15px;font-weight:600;line-height:1.5}
 .srcl{margin:2px 0 0;font-size:12.5px;color:var(--mut2)}
 details{margin-top:6px}summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--pri)}
@@ -214,8 +215,9 @@ details{margin-top:6px}summary{cursor:pointer;font-size:12.5px;font-weight:700;c
     <select id="fd" aria-label="Phòng ban"></select>
     <select id="fe" aria-label="Ngày hiệu lực"><option value="">Mọi ngày hiệu lực</option><option value="30">Hiệu lực trong 30 ngày qua</option><option value="90">Hiệu lực trong 90 ngày qua</option></select>
     <select id="fv" aria-label="Lần ban hành"></select>
+    <select id="ff" aria-label="File gốc"><option value="">File gốc: tất cả</option><option value="1">Đã có file gốc</option><option value="0">Chưa có file gốc</option></select>
   </div>
-  <div class="card tw"><table class="stack" id="kt"><thead><tr><th>Mã SOP</th><th>Tên tài liệu</th><th>Nhóm</th><th>Phòng ban</th><th>LBH</th><th>Ban hành</th><th>Hiệu lực</th><th>Phạm vi</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="card tw"><table class="stack" id="kt"><thead><tr><th>Mã SOP</th><th>Tên tài liệu</th><th>Nhóm</th><th>Phòng ban</th><th>LBH</th><th>Ban hành</th><th>Hiệu lực</th><th>Phạm vi</th><th>File gốc</th><th></th></tr></thead><tbody></tbody></table></div>
   <div id="kd"></div>
 </section>
 
@@ -630,9 +632,9 @@ const groupsOf=d=>(d.groups||[]).map(g=>GMAP[g]||g);
 function fillFilters(){$("#fg").innerHTML='<option value="">Mọi nhóm tài liệu</option>'+GROUPS.map(g=>`<option value="${esc(g)}">${esc(g)} (${C.docs.filter(d=>groupsOf(d).includes(g)).length})</option>`).join("");
   $("#fd").innerHTML='<option value="">Mọi phòng ban</option>'+[...new Set(C.docs.map(d=>d.dept))].map(x=>`<option>${esc(x)}</option>`).join("");
   $("#fv").innerHTML='<option value="">Mọi lần ban hành</option>'+[...new Set(C.docs.map(d=>d.lbh))].sort().map(x=>`<option value="${esc(x)}">LBH ${esc(x)}</option>`).join("");}
-function drawKho(){const s=strip($("#ks").value.toLowerCase()),g=$("#fg").value,dp=$("#fd").value,e=+$("#fe").value,v=$("#fv").value,now=new Date();
-  const rows=C.docs.filter(d=>canSee(d.code)&&(!s||strip((d.code+" "+d.title).toLowerCase()).includes(s))&&(!g||groupsOf(d).includes(g))&&(!dp||d.dept===dp)&&(!v||d.lbh===v)&&(!e||(now-pd(d.effective))/864e5<=e&&pd(d.effective)<=now));
-  $("#kt tbody").innerHTML=rows.length?rows.map(d=>`<tr data-d="${esc(d.code)}"><td class="n"><b>${esc(d.code)}</b></td><td>${esc(d.title)}</td><td>${esc(groupsOf(d).join(", "))}</td><td>${esc(d.dept)}</td><td class="n">${esc(d.lbh)}</td><td class="n">${esc(d.issued)}</td><td class="n">${esc(d.effective)}</td><td>${esc(d.scope)}</td><td><button class="lnk" data-open="${esc(d.code)}">Xem mục</button></td></tr>`).join(""):'<tr><td colspan="9">Không có SOP khớp bộ lọc.</td></tr>'}
+function drawKho(){const ff=$("#ff").value,s=strip($("#ks").value.toLowerCase()),g=$("#fg").value,dp=$("#fd").value,e=+$("#fe").value,v=$("#fv").value,now=new Date();
+  const rows=C.docs.filter(d=>canSee(d.code)&&(!s||strip((d.code+" "+d.title).toLowerCase()).includes(s))&&(!g||groupsOf(d).includes(g))&&(!dp||d.dept===dp)&&(!v||d.lbh===v)&&(!ff||(!!pdfOf(d))===(ff==="1"))&&(!e||(now-pd(d.effective))/864e5<=e&&pd(d.effective)<=now));
+  $("#kt tbody").innerHTML=rows.length?rows.map(d=>`<tr data-d="${esc(d.code)}"><td class="n"><b>${esc(d.code)}</b></td><td>${esc(d.title)}</td><td>${esc(groupsOf(d).join(", "))}</td><td>${esc(d.dept)}</td><td class="n">${esc(d.lbh)}</td><td class="n">${esc(d.issued)}</td><td class="n">${esc(d.effective)}</td><td>${esc(d.scope)}</td><td class="n">${pdfOf(d)?'<span class="fok">✓ Đã có</span>':'<span class="fno">Chưa có</span>'}</td><td><button class="lnk" data-open="${esc(d.code)}">Xem mục</button></td></tr>`).join(""):'<tr><td colspan="10">Không có SOP khớp bộ lọc.</td></tr>'}
 function openDoc(code){show("kho");const d=DOC[code];if(!d)return;document.querySelectorAll("#kt tr").forEach(r=>r.classList.toggle("sel",r.dataset.d===code));
   const secs=[],seen=new Set();for(const c of C.chunks)if(c.doc===code&&!seen.has(c.sec)){seen.add(c.sec);secs.push(c)}
   const u=safeUrl(pdfOf(d)),vs=(VERS[code]||[]).slice(1);
@@ -647,11 +649,11 @@ $("#kd").addEventListener("click",e=>{const v=e.target.closest("[data-view]");if
 $("#kd").addEventListener("change",async e=>{const i=e.target.closest("[data-attach]");if(!i||!i.files[0])return;const f=i.files[0],code=i.dataset.attach,d=DOC[code],n=$("#attn");
   if(!/\.pdf$/i.test(f.name)){n.textContent="Chỉ nhận file PDF.";return}if(f.size>20*1048576){n.textContent="File lớn hơn 20 MB.";return}if(!ST){n.textContent="Chưa kết nối nơi lưu dữ liệu.";return}
   n.textContent="Đang tải file lên…";try{const url=await ST.upload(f);if(!url)throw new Error("không lưu được file");await ST.setPdf(docKey(d),url);PDFMAP[docKey(d)]=url;openDoc(code);$("#attn").textContent="Đã gắn file gốc."}catch(x){n.textContent="Không tải lên được: "+(x&&x.message||"lỗi kết nối")}});
-["#ks","#fg","#fd","#fe","#fv"].forEach(s=>$(s).addEventListener("input",drawKho));
+["#ks","#fg","#fd","#fe","#fv","#ff"].forEach(s=>$(s).addEventListener("input",drawKho));
 
 /* ---------- Upload SOP (AM) ---------- */
 const UPQ=[];
-$("#upb").addEventListener("click",()=>{$("#up").hidden=!$("#up").hidden});
+$("#upb").addEventListener("click",()=>{$("#up").hidden=!$("#up").hidden;if($("#up").hidden){UPQ.length=0;drawUp()}});
 $("#upf").addEventListener("change",e=>{upFiles(e.target.files);e.target.value=""});
 const dz=$("#drop");dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag")});dz.addEventListener("dragleave",()=>dz.classList.remove("drag"));
 dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("drag");upFiles(e.dataTransfer.files)});
@@ -692,7 +694,7 @@ async function upFiles(list){for(const f of list){const it={f,id:"u"+Date.now()+
     const all=pages.map(p=>p.text).join("\n");
     if(!pages.length||all.replace(/\s/g,"").length<pages.length*40)throw new Error("File gần như không có chữ (có thể là bản scan). Cần bản PDF có chữ.");
     Object.assign(it,{pages,excel,all,meta:guessMeta(f.name,all,pages)});await autoUp(it)}
-  catch(e){it.state="err";it.msg=e&&e.message||"Không đọc được file."}drawUp()}}
+  catch(e){it.state="err";it.msg=e&&e.message||"Không đọc được file."}drawUp();autoClear(it)}}
 /* Tự quyết: trùng → báo + tình trạng file gốc; bản mới đủ thông tin → tự lưu; thiếu → hỏi đúng ô còn thiếu */
 async function autoUp(it){const m=it.meta,vs=VERS[m.code]||[],cur=vs[0],isPdf=/\.pdf$/i.test(it.f.name);
   if(cur){const sim=sameContent(it.all,m.code);
@@ -702,6 +704,7 @@ async function autoUp(it){const m=it.meta,vs=VERS[m.code]||[],cur=vs[0],isPdf=/\
   it.miss=["code","lbh","issued","effective","title"].filter(k=>!m[k]);
   if(it.miss.length){it.state="form";return}
   await doSave(it,m)}
+function autoClear(it){setTimeout(()=>{const i=UPQ.indexOf(it);if(i>=0&&(it.state==="done"||it.state==="err"||(it.state==="dup"&&!it.canAttach))){UPQ.splice(i,1);drawUp()}},8000)}
 async function doSave(it,v){if(!ST){it.state="err";it.msg="Chưa kết nối nơi lưu dữ liệu, chưa update được.";return}
   it.state="saving";drawUp();try{await saveSop(it,v);it.state="done";it.msg=`${v.code} LBH ${v.lbh} · ${v.title} · hiệu lực ${v.effective}`;await refreshKho()}
   catch(x){it.state="err";it.msg="Không lưu được: "+(x&&x.message||"lỗi kết nối")}}
@@ -720,7 +723,7 @@ function drawUp(){$("#upl").innerHTML=UPQ.map(it=>{const m=it.meta||{},head=(st,
 $("#upl").addEventListener("click",async e=>{const card=e.target.closest("[data-u]");if(!card)return;const it=UPQ.find(x=>x.id===card.dataset.u);if(!it)return;
   if(e.target.closest("[data-skip]")){UPQ.splice(UPQ.indexOf(it),1);drawUp();return}
   if(e.target.closest("[data-attachf]")){const b=e.target.closest("button");b.disabled=true;b.textContent="Đang tải file lên…";
-    try{const url=await ST.upload(it.f);if(!url)throw new Error("không lưu được file");await ST.setPdf(docKey(it.dup),url);PDFMAP[docKey(it.dup)]=url;it.canAttach=false;drawUp();drawKho()}
+    try{const url=await ST.upload(it.f);if(!url)throw new Error("không lưu được file");await ST.setPdf(docKey(it.dup),url);PDFMAP[docKey(it.dup)]=url;it.canAttach=false;drawUp();drawKho();autoClear(it)}
     catch(x){b.disabled=false;b.textContent="Gắn file này làm file gốc";alertCard(card,"Không tải lên được: "+(x&&x.message||"lỗi kết nối"))}return}
   const b=e.target.closest("[data-save]");if(!b)return;
   const v={...it.meta};card.querySelectorAll("[name]").forEach(x=>v[x.name]=x.value.trim());v.code=v.code.toUpperCase();v.lbh=(v.lbh||"").padStart(2,"0");
@@ -732,7 +735,7 @@ $("#upl").addEventListener("click",async e=>{const card=e.target.closest("[data-
   const vs=VERS[v.code]||[],ex=vs.find(x=>String(x.lbh).padStart(2,"0")===v.lbh);
   if(ex){it.meta=v;it.dup=ex;it.state="dup";it.canAttach=/\.pdf$/i.test(it.f.name)&&ex===vs[0]&&!pdfOf(ex);drawUp();return}
   const dup=dupMsg(v.code,v.lbh);if(dup)return bad(dup);
-  it.meta=v;await doSave(it,v);drawUp()});
+  it.meta=v;await doSave(it,v);drawUp();autoClear(it)});
 function alertCard(card,m){const e=card.querySelector("[data-e]");if(e){e.textContent=m;e.hidden=false}else{const p=document.createElement("p");p.className="warn";p.textContent=m;card.append(p)}}
 function dupMsg(code,lbh){code=String(code||"").toUpperCase();lbh=String(lbh||"").padStart(2,"0");const vs=VERS[code]||[];
   if(vs.some(x=>String(x.lbh).padStart(2,"0")===lbh))return`Trùng: ${code} LBH ${lbh} đã có trong kho. Không nhận bản này.`;
@@ -803,7 +806,7 @@ function brainTable(){const rows=Object.entries(BRAIN).filter(([k,e])=>e&&e.kws)
 $("#adm").addEventListener("click",async e=>{const bb=e.target.closest("[data-rmbrain]");if(bb){if(!bb.dataset.sure){bb.dataset.sure="1";bb.textContent="Xóa mục này?";return}delete BRAIN[bb.dataset.rmbrain];try{await ST.brainDel(bb.dataset.rmbrain)}catch{}drawAdm();return}const b=e.target.closest("[data-rmdoc]");if(!b)return;if(b.dataset.sure){delSop(b.dataset.rmdoc);return}b.dataset.sure="1";b.textContent="Gỡ khỏi kho?";setTimeout(()=>{delete b.dataset.sure;b.textContent="Gỡ"},3000)});
 
 /* ---------- Điều hướng + đăng nhập ---------- */
-function show(v){if(!["chat","kho","thong-ke","quan-tri"].includes(v))v="chat";if(!S.am&&(v==="thong-ke"||v==="quan-tri"))v="chat";
+function show(v){if(!["chat","kho","thong-ke","quan-tri"].includes(v))v="chat";if(!S.am&&(v==="thong-ke"||v==="quan-tri"))v="chat";if(v!=="kho"&&UPQ.length){UPQ.length=0;$("#up").hidden=true;drawUp()}
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
   if(v==="thong-ke")drawStats();if(v==="quan-tri")drawAdm();if(v==="kho")drawKho()}
 window.addEventListener("hashchange",()=>{if(S.acct)show((location.hash||"#chat").slice(1))});
