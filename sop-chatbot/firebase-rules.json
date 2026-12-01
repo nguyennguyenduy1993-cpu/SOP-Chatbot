@@ -1,0 +1,9 @@
+{
+  "rules": {
+    "sop": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "qlog": { ".indexOn": ["ts"] }
+    }
+  }
+}
