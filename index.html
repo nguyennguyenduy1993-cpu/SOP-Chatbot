@@ -720,11 +720,15 @@ function openDoc(code){show("kho");const d=DOC[code];if(!d)return;document.query
   const u=safeUrl(pdfOf(d)),vs=(VERS[code]||[]).slice(1);
   $("#kd").innerHTML=`<div class="card detail" data-code="${esc(code)}"><h3>${esc(d.code)} · ${esc(d.title)}</h3><p class="note">LBH ${esc(d.lbh)} · Ban hành ${esc(d.issued)} · Hiệu lực ${esc(d.effective)} · Chủ sở hữu ${esc(d.owner)} · Phạm vi: ${esc(d.scope)} · ${esc(d.pages)} trang</p>
   ${vs.length?`<p class="note">Bản cũ đã lưu: ${vs.map(x=>"LBH "+esc(x.lbh)+" (hiệu lực "+esc(x.effective)+")").join(", ")}</p>`:""}
-  <div class="acts"><button class="btn pri" data-ask="Tóm tắt SOP ${esc(d.code)} trong 5 ý chính">Tóm tắt 5 ý chính</button><button class="btn" data-ask="Ai chịu trách nhiệm và ai phê duyệt trong SOP ${esc(d.code)}?">Trách nhiệm & phê duyệt</button>${u?`<button class="btn" data-view="1">Mở file gốc</button>`:""}${S.am?`<label class="btn">${u?"Thay file gốc":"Gắn file gốc"}<input type="file" accept=".pdf" hidden data-attach="${esc(d.code)}"></label>`:""}<span class="note" id="attn"></span></div>
+  <div class="acts"><button class="btn pri" data-ask="Tóm tắt SOP ${esc(d.code)} trong 5 ý chính">Tóm tắt 5 ý chính</button><button class="btn" data-ask="Ai chịu trách nhiệm và ai phê duyệt trong SOP ${esc(d.code)}?">Trách nhiệm & phê duyệt</button>${u?`<button class="btn" data-view="1">Mở file gốc</button>`:""}${S.am?`<label class="btn">${u?"Thay file gốc":"Gắn file gốc"}<input type="file" accept=".pdf" hidden data-attach="${esc(d.code)}"></label>`:""}${S.am&&d.src==="up"?`<button class="btn" data-ren-doc="${esc(d.key)}">Sửa tên</button><button class="btn" data-rmk="${esc(d.key)}" style="color:var(--red)">Gỡ khỏi kho</button>`:""}<span class="note" id="attn"></span></div>
   <h4 class="note">Các mục trong tài liệu</h4><ul class="secs">${secs.map(c=>`<li>${c.sec==="0"?"":esc(c.sec)+" "}${esc(c.title)} <span class="tag">${u?`<button class="vbtn" data-view="${esc(c.page)}">tr.${esc(c.page)}</button>`:"tr."+esc(c.page)}</span></li>`).join("")}</ul></div>`;
   $("#kd").scrollIntoView({block:"nearest"})}
 $("#kt").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(b)openDoc(b.dataset.open)});
-$("#kd").addEventListener("click",e=>{const v=e.target.closest("[data-view]");if(v){const code=$("#kd .detail")?.dataset.code;if(code)viewSop(code,+v.dataset.view||1,"");return}
+$("#kd").addEventListener("click",async e=>{const rd=e.target.closest("[data-ren-doc]");
+  if(rd){const u=UP.find(x=>x.key===rd.dataset.renDoc);if(!u)return;const box=document.createElement("div");box.className="acts";box.innerHTML=`<input type="text" id="newt" value="${esc(u.title)}" style="flex:1;min-width:240px"><button class="btn pri" id="savet">Lưu tên</button>`;rd.closest(".acts").after(box);rd.remove();$("#newt").focus();
+    $("#savet").onclick=async()=>{const t=$("#newt").value.trim();if(!t)return;$("#savet").disabled=true;try{await ST.setDoc(u.key,{...u,title:t});await refreshKho();openDoc(u.code)}catch{$("#savet").disabled=false;$("#savet").textContent="Không lưu được, thử lại"}};return}
+  const rm=e.target.closest("[data-rmk]");if(rm){if(!rm.dataset.sure){rm.dataset.sure="1";rm.textContent="Bấm lần nữa để gỡ";return}rm.disabled=true;rm.textContent="Đang gỡ…";await delSop(rm.dataset.rmk);$("#kd").innerHTML="";return}
+  const v=e.target.closest("[data-view]");if(v){const code=$("#kd .detail")?.dataset.code;if(code)viewSop(code,+v.dataset.view||1,"");return}
   const b=e.target.closest("[data-ask]");if(b){location.hash="chat";ask(b.dataset.ask)}});
 $("#kd").addEventListener("change",async e=>{const i=e.target.closest("[data-attach]");if(!i||!i.files[0])return;const f=i.files[0],code=i.dataset.attach,d=DOC[code],n=$("#attn");
   if(!/\.pdf$/i.test(f.name)){n.textContent="Chỉ nhận file PDF.";return}if(f.size>20*1048576){n.textContent="File lớn hơn 20 MB.";return}if(!ST){n.textContent="Chưa kết nối nơi lưu dữ liệu.";return}
@@ -749,7 +753,9 @@ function guessMeta(name,text,pages){text=String(text).normalize("NFC");name=name
   if(hd&&!effective)effective=hd[2];if(!issued&&hd)issued=hd[2];if(!issued)issued=g(new RegExp("Ngày\\s*(?:ký|duyệt)?\\s*:\\s*"+DRE,"i"));if(!effective)effective=issued;if(!issued)issued=effective;
   const t1=(pages&&pages[0]?pages[0].text:"").normalize("NFC").split("\n").map(x=>x.trim()).find(x=>x.length>=15&&x.length<=140&&x.split(/\s+/).length>=3&&/\p{L}{3}/u.test(x)&&!/[:|]|\d{1,2}\/\d{1,2}\/\d{4}|BẢNG|Công ty|Mã tài liệu|Trang \d|^(\d|Ban hành|Mô tả|LBH|Mục đích|Đối tượng|Lần|Ngày|Stt|-)/i.test(x))||"";
   const tCaps=(pages&&pages[0]?pages[0].text:"").normalize("NFC").split("\n").slice(0,15).map(x=>x.trim()).find(x=>x.length>=10&&x.length<=90&&x.split(/\s+/).length>=2&&!/\d|[:|\[\]]/.test(x)&&x===x.toUpperCase()&&/\p{Lu}{3}/u.test(x)&&!/BẢNG THEO|CÔNG TY|MÃ TÀI LIỆU/.test(x))||"";
-  const title=(g(/Tên tài liệu\s*:?\s*([^\n]{3,140})/i).split(/\s{2,}|Lần ban hành|Mã tài liệu/i)[0]||tCaps||t1||base.replace(fm?fm[1]:"","").replace(/^[\s_.-]+/,"").replace(/[_-]+/g," ")).trim();
+  const fnT=fm?"":base.normalize("NFC").replace(/[_]+/g," ").replace(/\(\d+\)/g," ").replace(/\b(signed|final|scan|ban ky|bản ký)\b/gi," ").replace(/\b\d{4,8}\b/g," ").replace(/\bLBH\s*\d+\b/gi," ").replace(/\s{2,}/g," ").trim();
+  const useFn=fnT&&fnT.split(" ").length>=2&&/\p{L}{3}/u.test(fnT);
+  const title=(g(/Tên tài liệu\s*:?\s*([^\n]{3,140})/i).split(/\s{2,}|Lần ban hành|Mã tài liệu/i)[0]||(useFn?fnT:"")||tCaps||t1||base.replace(fm?fm[1]:"","").replace(/^[\s_.-]+/,"").replace(/[_-]+/g," ")).trim();
   let ttl=title;if(ttl&&ttl===ttl.toUpperCase())ttl=ttl.charAt(0)+ttl.slice(1).toLowerCase();
   const pf=(code.match(/^[A-Z]+\.([A-Z&]+)-/)||[])[1]||"";let p=PREFIX[pf];
   if(!p)p=/concession|bắp|nước uống|drink|combo|f&b|nvl/i.test(text)?PREFIX.FB:/vệ sinh|vận hành|suất chiếu/i.test(text)?PREFIX.CO:["",GROUPS[0]];
@@ -786,7 +792,7 @@ async function autoUp(it){const m=it.meta,vs=VERS[m.code]||[],cur=vs[0],isPdf=/\
     if(sim>=.6||(m.lbh&&vs.some(x=>x.lbh===m.lbh))){const d=sim>=.6?cur:vs.find(x=>x.lbh===m.lbh);it.dup=d;it.state="dup";it.canAttach=isPdf&&d===cur&&!pdfOf(cur);return}
     if(m.lbh&&+m.lbh<+cur.lbh){it.state="err";it.msg=`${m.code} đang dùng LBH ${cur.lbh}. File này là LBH ${m.lbh}, cũ hơn nên không nhận.`;return}
     for(const k of["title","dept","owner","scope","minRole"])if(cur[k]&&(!m[k]||k!=="title"))m[k]=cur[k];m.group=groupsOf(cur)[0]||m.group}
-  it.miss=["code","lbh","issued","effective","title"].filter(k=>!m[k]);
+  it.miss=["code","lbh","issued","effective","title"].filter(k=>!m[k]||(k==="title"&&it.scan));
   if(it.miss.length){it.state="form";return}
   await doSave(it,m)}
 function autoClear(it){setTimeout(()=>{const i=UPQ.indexOf(it);if(i>=0&&(it.state==="done"||it.state==="err"||(it.state==="dup"&&!it.canAttach))){UPQ.splice(i,1);drawUp()}},8000)}
