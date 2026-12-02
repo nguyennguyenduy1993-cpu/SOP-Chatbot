@@ -136,8 +136,8 @@ td.n{white-space:nowrap}tr.sel td{background:var(--soft)}
 .row .bar{width:100%;color:var(--pri)}.row .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .note{font-size:12.5px;color:var(--mut)}
 .blk{padding:16px 18px;margin-bottom:16px}
-.pv{position:fixed;inset:0;z-index:60;background:rgba(17,17,26,.55);display:flex;align-items:center;justify-content:center;padding:16px}.pv[hidden]{display:none}
-.pvb{background:var(--card);border-radius:14px;width:min(980px,100%);height:min(92vh,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 24px rgba(27,27,41,.2)}
+.pv{position:fixed;inset:0;z-index:60;background:rgba(17,17,26,.55);display:flex;align-items:center;justify-content:center;padding:8px}.pv[hidden]{display:none}
+.pvb{background:var(--card);border-radius:12px;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 24px rgba(27,27,41,.2)}
 .pvh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .pvh b{flex:1;font-size:14px;min-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvh .pg{font-size:13px;color:var(--mut2);font-weight:600;white-space:nowrap}
 .pvs{flex:1;overflow:auto;background:var(--tint);padding:14px;text-align:center}
@@ -145,7 +145,7 @@ td.n{white-space:nowrap}tr.sel td{background:var(--soft)}
 .hl{position:absolute;background:rgba(255,221,51,.45);mix-blend-mode:multiply;border-radius:3px;pointer-events:none}
 .pvm{font-size:12.5px;color:var(--mut2);padding:8px 14px;border-top:1px solid var(--line)}.pvm:empty{display:none}
 .exb+.exb{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.exb .sub{margin:0 0 6px!important}
-.tsnip{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:6px}.tsnip .pvp{box-shadow:none}.tsnip canvas{max-width:none}
+.tsnip{cursor:zoom-in;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:6px}.tsnip .pvp{box-shadow:none}.tsnip.fig .pvp{display:block}.tsnip.fig .pvp+.pvp{border-top:1px dashed var(--line)}.tsnip canvas{max-width:none}
 .ttxt{margin:0 0 6px;padding:10px 12px;background:var(--tint);border-radius:8px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
 .fok{color:var(--grn);font-weight:700}.fno{color:var(--mut)}
 .sum{margin:6px 0 0;padding-left:22px}.sum li{margin:0 0 10px}.sum span{display:block;font-size:14.5px;font-weight:600;line-height:1.5}.sum small{display:block;font-size:12px;color:var(--mut2);margin-top:2px}
@@ -172,7 +172,7 @@ details{margin-top:6px}summary{cursor:pointer;font-size:12.5px;font-weight:700;c
 
 <div class="menu" id="pop" role="menu" hidden></div>
 <div class="pv" id="pv" hidden role="dialog" aria-modal="true" aria-label="Xem SOP"><div class="pvb">
-  <div class="pvh"><b id="pvt"></b><button class="btn" id="pvprev" aria-label="Trang trước">‹</button><span class="pg" id="pvpg"></span><button class="btn" id="pvnext" aria-label="Trang sau">›</button><a class="btn" id="pvtab" target="_blank" rel="noopener">Mở tab mới</a><button class="btn" id="pvx">Đóng</button></div>
+  <div class="pvh"><b id="pvt"></b><button class="btn" id="pvprev" aria-label="Trang trước">‹</button><span class="pg" id="pvpg"></span><button class="btn" id="pvnext" aria-label="Trang sau">›</button><button class="btn" id="pvzo" aria-label="Thu nhỏ">−</button><button class="btn" id="pvzi" aria-label="Phóng to">+</button><button class="btn" id="pvfit">Cả trang</button><a class="btn" id="pvtab" target="_blank" rel="noopener">Mở tab mới</a><button class="btn" id="pvx">Đóng</button></div>
   <div class="pvs" id="pvs"></div><div class="pvm" id="pvm"></div></div></div>
 <div class="app">
 <header class="top">
@@ -584,7 +584,7 @@ async function negLearn(o,act,pick){if(!ST||!S.acct)return;const kw=kwOf(o.q);if
 
 /* ---------- Chưa đúng → bot hỏi lại bằng các đoạn SOP khác để người hỏi chọn ---------- */
 function chunkOut(q,c){const i=C.chunks.indexOf(c),kl=keyLines.call({title:c.title},c.text,q,intentOf(q),c.doc);
-  return{status:"answered",extractive:true,answer:"",steps:[],cits:[{cid:c.id,key:kl.lines,table:isTable(c.text)||!!(DOC[c.doc]&&DOC[c.doc].scan),tq:focusText(c.text,q),quote:c.text.length>1500?c.text.slice(0,1500)+"…":c.text,ref:refOf(i),code:c.doc,page:c.page,stitle:(c.sec==="0"?"":c.sec+" ")+c.title}],srcs:[srcMeta(i)],conf:{pct:0,R:0,ok:0,n:0},conflict:"",rel:[]}}
+  return{status:"answered",extractive:true,answer:"",steps:[],cits:[{cid:c.id,key:kl.lines,fig:figInfo(i),table:isTable(c.text)||!!(DOC[c.doc]&&DOC[c.doc].scan)||isFig(c),tq:focusText(c.text,q),quote:c.text.length>1500?c.text.slice(0,1500)+"…":c.text,ref:refOf(i),code:c.doc,page:c.page,stitle:(c.sec==="0"?"":c.sec+" ")+c.title}],srcs:[srcMeta(i)],conf:{pct:0,R:0,ok:0,n:0},conflict:"",rel:[]}}
 async function altAsk(o){await ready;if(SEM.state==="on")await semQuery(o.q);
   const excl=[...new Set([...(o.excl||[]),...(o.cits||[]).map(c=>c.cid)].filter(Boolean))],exS=new Set(excl.map(id=>{const c=C.chunks.find(x=>x.id===id);return c?c.doc+"|"+c.sec:id})),seen=new Set(),opts=[];
   for(const r of search(qCore(o.q))){const c=C.chunks[r.i],k=c.doc+"|"+c.sec;if(isMeta(c)||seen.has(k)||exS.has(k))continue;seen.add(k);opts.push({cid:c.id,label:(c.doc+" · "+(c.sec==="0"?"":c.sec+" ")+c.title).slice(0,80)});if(opts.length>=4)break}
@@ -701,6 +701,12 @@ function keyLines(text,q,it,doc){const hd=HDR[doc]||null;const IL=it&&INTENT[it]
   const G=kwGroups(q),gw=g=>Math.max(...g.map(idf)),tot=G.reduce((a,g)=>a+gw(g),0)||1,bi=sc.indexOf(mx),bt=strip((lines.slice(Math.max(0,bi-1),bi+2).join(" ")+" "+(this&&this.title||"")).toLowerCase()),
     cov=G.filter(g=>g.some(w=>new RegExp("(^|[^a-z0-9])"+reEsc(w)+"(?![a-z0-9])").test(bt))).reduce((a,g)=>a+gw(g),0)/tot;
   return{lines:pick.map(i=>lines[i].replace(/^[-•+*]\s*/,"")),score:mx,cov}}
+/* Mục lưu đồ/sơ đồ: trả nguyên hình trang SOP, không trích chữ */
+const FIGRX=/(^|\s)(luu do|so do|flow ?chart|bieu do quy trinh)(\s|$)/;
+const isFig=c=>!!c&&FIGRX.test(strip(String(c.title||"").toLowerCase()));
+function figInfo(i){const c=C.chunks[i];if(!isFig(c))return null;const same=k=>C.chunks[k]&&C.chunks[k].doc===c.doc&&C.chunks[k].sec===c.sec;let a=i,b=i;while(same(a-1))a--;while(same(b+1))b++;
+  const nx=C.chunks[b+1]&&C.chunks[b+1].doc===c.doc?C.chunks[b+1]:null,p0=+C.chunks[a].page||1,pe=nx?Math.max(p0,+nx.page||p0):(+C.chunks[b].page||p0);
+  return{p0,p1:Math.min(pe,p0+3),head:c.title,next:nx?nx.title:"",nextPage:nx?(+nx.page||0):0}}
 const isTable=t=>{const L=t.split("\n").filter(x=>x.trim());if(L.length<4)return false;return L.filter(l=>/\S {2,}\S/.test(l)).length/L.length>=.35||(L.length>=8&&L.filter(l=>l.trim().length<24).length/L.length>=.45)};
 /* Tóm tắt 5 ý chính không cần AI: lấy câu mở đầu có nghĩa của các mục cốt lõi theo thứ tự Mục đích → Phạm vi → Nguyên tắc → Nội dung/quy trình → Trách nhiệm → Lưu ý */
 const SUMSKIP=/kiểm duyệt|lưu đồ|sơ đồ|định nghĩa|thuật ngữ|viết tắt|biểu mẫu|phụ lục|phê duyệt|phân quyền|phản hồi|kiểm soát ban hành|tài liệu liên quan|lịch sử|thông tin tài liệu/i;
@@ -749,11 +755,11 @@ function extractive(q,ctx,max=2){const it=intentOf(q);if(FORMQ.test(strip(String
   pick.sort((a,b)=>b.v-a.v);
   if(!pick.length)return{status:"notfound"};
   const use=pick.filter((p,n)=>n===0||(p.v>=pick[0].v*.8&&p.kl.cov>=.5)).slice(0,max);
-  if(pick[0].kl.cov<.35||(it==="num"&&!/\d+[.,]\d+|\d+\s*(%|°|đ|vnđ|ml|lít|l\b|kg|gr?\b|oz|phút|giờ|ngày|tuần|tháng|lần|p\b|cái|ly|hộp|người)/i.test(pick[0].kl.lines.join(" ")))){const o=mk(use.slice(0,2));o.weak=true;o.cits.forEach(c=>c.table=false);return o}
+  if(pick[0].kl.cov<.35||(it==="num"&&!/\d+[.,]\d+|\d+\s*(%|°|đ|vnđ|ml|lít|l\b|kg|gr?\b|oz|phút|giờ|ngày|tuần|tháng|lần|p\b|cái|ly|hộp|người)/i.test(pick[0].kl.lines.join(" ")))){const o=mk(use.slice(0,2));o.weak=true;o.cits.forEach(c=>{if(!c.fig)c.table=false});return o}
   return mk(use);
   function mk(use){
   const sc=score(q,[],use.map(p=>C.chunks[p.i].text).join(" "),true);
-  return{status:"answered",extractive:true,answer:"",steps:[],cits:use.map(({i,kl})=>{const c=C.chunks[i];return{cid:c.id,key:kl.lines,table:isTable(c.text)||!!(DOC[c.doc]&&DOC[c.doc].scan),tq:focusText(c.text,q),quote:c.text.length>1500?c.text.slice(0,1500)+"…":c.text,ref:refOf(i),code:c.doc,page:c.page,stitle:(c.sec==="0"?"":c.sec+" ")+c.title}}),srcs:use.map(p=>srcMeta(p.i)),conf:sc,conflict:"",rel:[]}}}
+  return{status:"answered",extractive:true,answer:"",steps:[],cits:use.map(({i,kl})=>{const c=C.chunks[i];return{cid:c.id,key:kl.lines,fig:figInfo(i),table:isTable(c.text)||!!(DOC[c.doc]&&DOC[c.doc].scan)||isFig(c),tq:focusText(c.text,q),quote:c.text.length>1500?c.text.slice(0,1500)+"…":c.text,ref:refOf(i),code:c.doc,page:c.page,stitle:(c.sec==="0"?"":c.sec+" ")+c.title}}),srcs:use.map(p=>srcMeta(p.i)),conf:sc,conflict:"",rel:[]}}}
 
 /* ---------- Hỏi đáp ---------- */
 const CODE_RE=/P\.[A-Z&]+-[A-Z]+\d+(?:\.\d)?|\b[A-Z]{2,4}-[A-Z0-9-]{3,}\b/i;
@@ -805,7 +811,7 @@ function render(o){for(const k of["steps","cits","srcs","rel","files","ferr"])o[
   else if(o.summary){h=`<p class="short">${esc(o.summary.label||"Tóm tắt")} ${esc(o.summary.code)} · ${esc(o.summary.title)}</p><ol class="sum">${o.cits.map((c,ci)=>`<li><span>${esc(c.quote)}</span><small>Mục ${esc(c.stitle)} · Tr.${esc(c.page)}${pdfOf(DOC[c.code])?`<button class="vbtn" data-act="view" data-ci="${ci}">Xem trong SOP</button>`:""}</small></li>`).join("")}</ol>`+fe;
     h+=`<div class="acts"><button class="btn" data-act="copy">Sao chép</button>${dl||CFG?'<button class="btn" data-act="pdf">Xuất PDF</button>':""}<button class="btn${o.fb==="up"?" on":""}" data-act="up">Hữu ích</button><button class="btn${o.fb==="down"?" on":""}" data-act="down">Chưa đúng</button></div>`}
   else if(o.extractive){if(o.weak)h+=`<p class="short">Chưa thấy SOP nào trả lời trực tiếp câu hỏi này.</p><p class="note">Câu hỏi đã được ghi nhận vào danh sách SOP còn thiếu. Dưới đây là nội dung gần nhất để tham khảo.</p>`;if(o.scopeMiss)h+=`<p class="short">Kho SOP chưa có nội dung riêng cho ${esc(o.scopeMiss)}.</p><p class="note">Câu hỏi đã được ghi nhận vào danh sách SOP còn thiếu. Dưới đây là nội dung chung gần nhất, không dành riêng cho phạm vi này.</p>`;else if(o.scope&&o.scope.length)h+=`<span class="pill">${esc(o.scope.join(" · "))}</span>`;
-    h+=o.cits.map((c,ci)=>`<div class="exb">${ci?'<h4 class="sub">CŨNG LIÊN QUAN</h4>':""}${c.table&&DOC[c.code]&&DOC[c.code].scan&&c.key&&c.key.length?c.key.map(l=>`<p class="key">${esc(l)}</p>`).join(""):""}${c.table?(pdfOf(DOC[c.code])?`<div class="tsnip" data-n="${n}" data-ci="${ci}"><p class="wait">Đang lấy bảng từ SOP…</p></div>`:`<pre class="ttxt">${esc(c.tq||c.quote)}</pre>`):(c.key&&c.key.length?c.key:[c.quote]).map(l=>`<p class="key">${esc(l)}</p>`).join("")}<p class="srcl">Theo ${esc(c.code)}${c.stitle?" · "+esc(c.stitle):""} · Tr.${esc(c.page)}${pdfOf(DOC[c.code])?`<button class="vbtn" data-act="view" data-ci="${ci}">Xem trong SOP</button>`:""}</p>${c.key&&c.key.length?`<details><summary>Xem đoạn đầy đủ</summary><blockquote>${esc(c.quote)}</blockquote></details>`:""}</div>`).join("")+fe;
+    h+=o.cits.map((c,ci)=>`<div class="exb">${ci?'<h4 class="sub">CŨNG LIÊN QUAN</h4>':""}${c.fig&&pdfOf(DOC[c.code])?`<p class="key">Lưu đồ trích nguyên từ ${esc(c.code)}${c.stitle?" · mục "+esc(c.stitle):""}:</p>`:c.table&&DOC[c.code]&&DOC[c.code].scan&&c.key&&c.key.length?c.key.map(l=>`<p class="key">${esc(l)}</p>`).join(""):""}${c.table?(pdfOf(DOC[c.code])?`<div class="tsnip${c.fig?" fig":""}" data-n="${n}" data-ci="${ci}" title="Bấm để xem toàn màn hình"><p class="wait">Đang lấy ${c.fig?"lưu đồ":"bảng"} từ SOP…</p></div>`:`<pre class="ttxt">${esc(c.tq||c.quote)}</pre>`):(c.key&&c.key.length?c.key:[c.quote]).map(l=>`<p class="key">${esc(l)}</p>`).join("")}<p class="srcl">Theo ${esc(c.code)}${c.stitle?" · "+esc(c.stitle):""} · Tr.${esc(c.page)}${pdfOf(DOC[c.code])?`<button class="vbtn" data-act="view" data-ci="${ci}">Xem trong SOP</button>`:""}</p>${c.key&&c.key.length&&!(c.table&&pdfOf(DOC[c.code]))?`<details><summary>Xem đoạn đầy đủ</summary><blockquote>${esc(c.quote)}</blockquote></details>`:""}</div>`).join("")+fe;
     h+=`<div class="acts"><button class="btn" data-act="copy">Sao chép</button>${dl||CFG?'<button class="btn" data-act="pdf">Xuất PDF</button>':""}<button class="btn${o.fb==="up"?" on":""}" data-act="up">Hữu ích</button><button class="btn${o.fb==="down"?" on":""}" data-act="down">Chưa đúng</button></div>`}
   else if(o.status==="clarify"){h=`<p class="short">Rạp đang dùng nồi rang bắp nào?</p><div class="acts">${Object.keys(MACH).map(m=>`<button class="btn" data-act="mach" data-m="${esc(m)}">${esc(m)}</button>`).join("")}</div>`}
   else{const[k,lb]=lvl(o.conf.pct);if(k==="l"&&!o.extractive)a.classList.add("low");
@@ -819,7 +825,7 @@ function render(o){for(const k of["steps","cits","srcs","rel","files","ferr"])o[
     if(k==="l"&&!o.extractive)h+=`<p class="warn">${esc(LOWMSG)}</p>`;
     h+=`<div class="acts"><button class="btn" data-act="copy">Sao chép</button>${dl||CFG?'<button class="btn" data-act="pdf">Xuất PDF</button>':""}<button class="btn${o.fb==="up"?" on":""}" data-act="up">Hữu ích</button><button class="btn${o.fb==="down"?" on":""}" data-act="down">Chưa đúng</button></div>`;
     if(o.rel&&o.rel.length)h+=`<h4>SOP LIÊN QUAN</h4><div class="chips">${o.rel.map(d=>`<button class="btn" data-act="open" data-d="${esc(d.code)}">${esc(d.code)} · ${esc(d.title)}</button>`).join("")}</div>`}
-  a.innerHTML=h;$("#msgs").append(a);a.scrollIntoView({block:"nearest"});a.querySelectorAll(".tsnip").forEach(el=>{const c=o.cits[+el.dataset.ci];snip(el,c.code,c.page,c.key&&c.key[0]||c.quote)})}
+  a.innerHTML=h;$("#msgs").append(a);a.scrollIntoView({block:"nearest"});a.querySelectorAll(".tsnip").forEach(el=>{const c=o.cits[+el.dataset.ci];el.onclick=()=>viewSop(c.code,c.fig?c.fig.p0:+c.page,c.fig?"":(c.key&&c.key[0]||c.quote));snip(el,c.code,c.page,c.key&&c.key[0]||c.quote,c.fig)})}
 function plain(o){if(o.status!=="answered")return NOTFOUND;if(o.forms)return"Biểu mẫu "+o.forms.code+" · "+o.forms.title+"\n"+o.forms.items.map((x,i)=>(i+1)+". "+(x.code?x.code+" · ":"")+x.name).join("\n");if(o.summary)return`Tóm tắt ${o.summary.code} · ${o.summary.title}\n`+o.cits.map((c,i)=>`${i+1}. ${c.quote} (Mục ${c.stitle}, Tr.${c.page})`).join("\n");if(o.extractive)return o.cits.map(c=>`${(c.key&&c.key.length?c.key:[c.quote]).join("\n")}\n(Theo ${c.code}${c.stitle?" · "+c.stitle:""} · Tr.${c.page})`).join("\n\n");return[o.answer,...o.steps.map((s,i)=>`${i+1}. ${s.text}`),"","Nguồn:",...o.srcs.map(s=>s.file?`- ${s.name} (${FILENOTE})`:`- ${s.code} ${s.title}, LBH ${s.lbh}, Mục ${s.sec}, Trang ${s.page}, Hiệu lực ${s.effective}`),"","Trích đoạn:",...o.cits.map(c=>`“${c.quote}” (${c.ref})`),"",`Độ tin cậy: ${o.conf.pct}%`].join("\n")}
 $("#msgs").addEventListener("click",async e=>{const b=e.target.closest("button[data-act]");if(!b)return;const a=b.closest(".ans"),o=S.view[+a.dataset.n],act=b.dataset.act;
   if(act==="facet"){const f={...(o.facets||{}),[o.facet]:b.dataset.v};learnFacet(o.facet,b.dataset.v);ask(o.q,[],{facets:f,round:(o.round||0)+1,label:b.dataset.v==="*"?"Tất cả":b.dataset.v});return}
@@ -828,7 +834,7 @@ $("#msgs").addEventListener("click",async e=>{const b=e.target.closest("button[d
   if(act==="alt"){a.querySelectorAll("[data-act=alt],[data-act=altnone]").forEach(x=>x.disabled=true);altPick(o,+b.dataset.i);return}
   if(act==="altnone"){a.querySelectorAll("[data-act=alt],[data-act=altnone]").forEach(x=>x.disabled=true);altNone(o);return}
   if(act==="open"){location.hash="kho";openDoc(b.dataset.d);return}
-  if(act==="view"){if(b.dataset.ci!==undefined){const c=o.cits[+b.dataset.ci],t=citTarget(c);if(t)viewSop(t.code,t.page,c.key&&c.key.length?c.key[0]:c.quote)}else viewSop(b.dataset.d,+b.dataset.p||1,"");return}
+  if(act==="view"){if(b.dataset.ci!==undefined){const c=o.cits[+b.dataset.ci],t=citTarget(c);if(t)viewSop(t.code,c.fig?c.fig.p0:t.page,c.fig?"":(c.key&&c.key.length?c.key[0]:c.quote))}else viewSop(b.dataset.d,+b.dataset.p||1,"");return}
   if(act==="copy"){try{await navigator.clipboard.writeText(plain(o));b.textContent="Đã sao chép"}catch{b.textContent="Không sao chép được"}return}
   if(act==="pdf"){b.textContent="Đang tạo PDF…";try{await exportPdf(a,o);b.textContent="Xuất PDF"}catch{b.textContent="Không tạo được PDF"}return}
   if(act==="up"||act==="down"){a.querySelectorAll('[data-act=up],[data-act=down]').forEach(x=>x.classList.remove("on"));b.classList.add("on");o.fb=act;
@@ -842,18 +848,18 @@ async function exportPdf(a,o){await lib("h2p");
 
 /* ---------- Trình xem SOP: nhảy đúng trang, tô vàng đoạn trích ---------- */
 function citTarget(c){if(!c||c.file)return null;if(c.code&&c.page)return{code:c.code,page:+c.page};const m=String(c.ref||"").match(/^(\S+) · Mục .* · Tr\.(\d+)/);return m&&DOC[m[1]]?{code:m[1],page:+m[2]}:null}
-const PV={doc:null,code:"",page:1,quote:"",url:"",cache:{}};
+const PV={doc:null,code:"",page:1,quote:"",url:"",cache:{},z:1,fit:"w"};
 async function pdfData(u){if(PV.cache[u])return PV.cache[u];const d=await ST.fetchFile(u);PV.cache[u]=d;return d}
 async function viewSop(code,page,quote){const d=DOC[code],u=pdfOf(d);if(!u||!ST)return;
   $("#pv").hidden=false;$("#pvt").textContent=d.code+" · "+d.title;$("#pvs").innerHTML='<p class="wait">Đang mở SOP…</p>';$("#pvm").textContent="";$("#pvpg").textContent="";
   try{await lib("pdf");const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=LIBS.pdf[1];const data=await pdfData(u);
-    PV.doc=await L.getDocument({data:data.slice()}).promise;PV.code=code;PV.quote=quote||"";
+    PV.doc=await L.getDocument({data:data.slice()}).promise;PV.code=code;PV.z=1;PV.fit="w";$("#pvfit").textContent="Cả trang";PV.quote=quote||"";
     const tab=$("#pvtab");if(/^fb:/.test(u)){tab.href=URL.createObjectURL(new Blob([data],{type:"application/pdf"}))+"#page="+page}else tab.href=u+"#page="+page;
     let p=Math.min(Math.max(1,page||1),PV.doc.numPages);
     if(quote){const hit=await drawPage(p,true);if(!hit&&p<PV.doc.numPages&&await drawPage(p+1,true))return;if(!hit)await drawPage(p,false,true);return}
     await drawPage(p,false)}
   catch(e){$("#pvs").innerHTML=`<p class="warn">${esc(e&&e.message||"Không mở được file SOP.")}</p>`}}
-async function drawPage(n,needHit,miss){const pg=await PV.doc.getPage(n),box=$("#pvs"),base=pg.getViewport({scale:1}),scale=Math.min(2,Math.max(.6,(box.clientWidth-28)/base.width)),vp=pg.getViewport({scale});
+async function drawPage(n,needHit,miss){const pg=await PV.doc.getPage(n),box=$("#pvs"),base=pg.getViewport({scale:1}),fw=(box.clientWidth-28)/base.width,fp=Math.min(fw,(box.clientHeight-28)/base.height),scale=Math.min(5,Math.max(.3,(PV.fit==="p"?fp:fw)*PV.z)),vp=pg.getViewport({scale});
   const cv=document.createElement("canvas"),dpr=Math.min(2,devicePixelRatio||1);cv.width=vp.width*dpr;cv.height=vp.height*dpr;cv.style.width=vp.width+"px";cv.style.height=vp.height+"px";
   const ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);await pg.render({canvasContext:ctx,viewport:vp}).promise;
   const rects=PV.quote?findQuote((await pg.getTextContent()).items,PV.quote,vp):[];
@@ -876,7 +882,18 @@ function findQuote(items,quote,vp){const L=window.pdfjsLib,its=items.filter(i=>t
 /* Cắt vùng bảng từ PDF gốc, giữ nguyên cột/dòng, tô vàng câu khớp */
 const PDOC={};
 async function pdfDoc(u){if(!PDOC[u])PDOC[u]=(async()=>{await lib("pdf");const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc=LIBS.pdf[1];return L.getDocument({data:(await pdfData(u)).slice()}).promise})().catch(e=>{delete PDOC[u];throw e});return PDOC[u]}
-async function snip(el,code,page,quote){try{const u=pdfOf(DOC[code]),doc=await pdfDoc(u),W=Math.max(280,el.clientWidth||600),dpr=Math.min(2,devicePixelRatio||1);
+/* vị trí dòng tiêu đề mục trên trang (để cắt đúng phần lưu đồ) */
+function headY(items,vp,title){const nt=t=>strip(String(t).toLowerCase()).replace(/[^a-z0-9]+/g,""),q=nt(title);if(q.length<4)return null;const L=window.pdfjsLib;
+  for(const it of items){if(typeof it.str!=="string")continue;const t=nt(it.str);if(t.length>=4&&(t.includes(q)||(q.includes(t)&&t.length>=q.length*.6))){const tx=L.Util.transform(vp.transform,it.transform);return tx[5]-Math.hypot(tx[2],tx[3])}}return null}
+async function figSnip(el,code,f){const u=pdfOf(DOC[code]),doc=await pdfDoc(u),W=Math.max(280,el.clientWidth||600),dpr=Math.min(2,devicePixelRatio||1),out=document.createElement("div");
+  for(let p=f.p0;p<=Math.min(f.p1,doc.numPages);p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:W/pg.getViewport({scale:1}).width}),items=(await pg.getTextContent()).items;
+    let y0=0,y1=vp.height;if(p===f.p0){const y=headY(items,vp,f.head);if(y!=null)y0=Math.max(0,y-8)}
+    if(f.next&&p===f.nextPage){const y=headY(items,vp,f.next);if(y!=null&&y>y0+40)y1=y-6;else if(p>f.p0)break}
+    const full=document.createElement("canvas");full.width=vp.width*dpr;full.height=vp.height*dpr;const fc=full.getContext("2d");fc.setTransform(dpr,0,0,dpr,0,0);await pg.render({canvasContext:fc,viewport:vp}).promise;
+    const cv=document.createElement("canvas");cv.width=full.width;cv.height=(y1-y0)*dpr;cv.style.width=vp.width+"px";cv.style.height=(y1-y0)+"px";cv.getContext("2d").drawImage(full,0,y0*dpr,full.width,(y1-y0)*dpr,0,0,cv.width,cv.height);
+    const w=document.createElement("div");w.className="pvp";w.append(cv);out.append(w)}
+  el.innerHTML="";el.append(...out.children)}
+async function snip(el,code,page,quote,fig){if(fig)return figSnip(el,code,fig).catch(()=>{el.innerHTML=`<p class="note">Không lấy được lưu đồ từ file gốc, bấm "Xem trong SOP" để xem trang ${esc(fig.p0)}.</p>`});try{const u=pdfOf(DOC[code]),doc=await pdfDoc(u),W=Math.max(280,el.clientWidth||600),dpr=Math.min(2,devicePixelRatio||1);
   let pick=null;for(const p of[page,page+1]){if(p<1||p>doc.numPages)continue;const pg=await doc.getPage(p),vp=pg.getViewport({scale:W/pg.getViewport({scale:1}).width}),rects=findQuote((await pg.getTextContent()).items,quote,vp);if(rects.length){pick={pg,vp,rects};break}}
   if(!pick){const pg=await doc.getPage(Math.min(Math.max(1,page),doc.numPages));pick={pg,vp:pg.getViewport({scale:W/pg.getViewport({scale:1}).width}),rects:[]}}
   const{pg,vp,rects}=pick,full=document.createElement("canvas");full.width=vp.width*dpr;full.height=vp.height*dpr;const fc=full.getContext("2d");fc.setTransform(dpr,0,0,dpr,0,0);await pg.render({canvasContext:fc,viewport:vp}).promise;
@@ -888,6 +905,10 @@ async function snip(el,code,page,quote){try{const u=pdfOf(DOC[code]),doc=await p
 $("#pvx").addEventListener("click",()=>{$("#pv").hidden=true;$("#pvs").innerHTML=""});
 $("#pv").addEventListener("click",e=>{if(e.target.id==="pv"){$("#pv").hidden=true;$("#pvs").innerHTML=""}});
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pv").hidden){$("#pv").hidden=true;$("#pvs").innerHTML=""}});
+const pvRedraw=()=>{if(PV.doc)drawPage(PV.page,false)};
+$("#pvzi").addEventListener("click",()=>{PV.z=Math.min(4,PV.z*1.25);pvRedraw()});
+$("#pvzo").addEventListener("click",()=>{PV.z=Math.max(.4,PV.z/1.25);pvRedraw()});
+$("#pvfit").addEventListener("click",e=>{PV.fit=PV.fit==="w"?"p":"w";PV.z=1;e.target.textContent=PV.fit==="w"?"Cả trang":"Vừa ngang";pvRedraw()});
 $("#pvprev").addEventListener("click",()=>{if(PV.doc&&PV.page>1){PV.quote="";drawPage(PV.page-1)}});
 $("#pvnext").addEventListener("click",()=>{if(PV.doc&&PV.page<PV.doc.numPages){PV.quote="";drawPage(PV.page+1)}});
 
