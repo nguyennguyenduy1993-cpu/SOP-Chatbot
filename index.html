@@ -702,7 +702,7 @@ const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 const FRE={};for(const f of FACETS)for(const[v,ts]of Object.entries(f.v))FRE[f.k+"|"+v]=new RegExp("(^|[^a-z0-9])("+ts.map(t=>reEsc(strip(t.toLowerCase()))).join("|")+")(?![a-z0-9])");
 const low=c=>c._s||(c._s=strip((c.title+" "+c.text).toLowerCase()));
 const META_TXT=/BẢNG THEO DÕI VÀ CHỈNH SỬA|Tổng hợp phản hồi xác nhận|Nơi lưu trữ\s*:|Kiểm soát ban hành, sửa đổi|Public Use Only/i;
-const isMeta=c=>(c.sec==="0"&&(DOCSEC[c.doc]||0)>1)||/thông tin tài liệu|thông tin kiểm duyệt|kiểm soát ban hành|bảng theo dõi|sửa đổi|phản hồi/i.test(c.title)||(c.text.match(META_TXT)||[]).length>0&&(c.text.match(new RegExp(META_TXT.source,"gi"))||[]).length>=2;
+const isMeta=c=>c._fb||(c.sec==="0"&&(DOCSEC[c.doc]||0)>1)||/thông tin tài liệu|thông tin kiểm duyệt|kiểm soát ban hành|bảng theo dõi|sửa đổi|phản hồi/i.test(c.title)||(c.text.match(META_TXT)||[]).length>0&&(c.text.match(new RegExp(META_TXT.source,"gi"))||[]).length>=2;
 let FOCUS=[];
 /* Chỉ hỏi lại khi: câu hỏi không phải hỏi trình tự/định lượng cụ thể, không có đoạn nào trội hẳn,
    ý định câu hỏi khớp với loại câu hỏi lại, và các phương án thật sự phân biệt các đoạn SOP đang có */
@@ -724,11 +724,12 @@ function focusText(text,q){const kw=[...new Set(toks(q).map(strip).filter(w=>!ST
   return(bi>0?"…":"")+lines.slice(bi,bj+1).join("\n")+(bj<lines.length-1?"…":"")}
 /* Lấy 1–2 câu chính trả lời câu hỏi thay vì cả đoạn */
 const QPH=/bao lâu|bao nhiêu|như thế nào|thế nào|khi nào|lúc nào|làm sao|ra sao|lý sao|là gì|cái gì|những gì|được không|đúng không|có phải|một lần|mấy lần|cần những|phải làm/gi;
-const SYN=[["định lượng","định mức"],["nhà vệ sinh","restroom","toilet"],["quay lén","bản quyền","điện thoại","xóa dữ liệu"],["quản lý rạp","qlr"],["bị cháy","khét","cặn than"],["mặc","bảo hộ"],["thứ tự","trình tự"],["bỏ","nạp","đổ"],["nguyên liệu","nạp liệu","nvl"],["để được bao lâu","hạn sử dụng","tiêu thụ"],["hư","hỏng","lỗi"]];const SYN_BASE=SYN.map(g=>g.slice());
+const SYN=[["định lượng","định mức"],["nhà vệ sinh","restroom","toilet"],["quay lén","bản quyền","điện thoại","xóa dữ liệu"],["quản lý rạp","qlr"],["bị cháy","khét","cặn than"],["mặc","bảo hộ"],["thứ tự","trình tự"],["bỏ","nạp","đổ"],["nguyên liệu","nạp liệu","nvl"],["để được bao lâu","hạn sử dụng","tiêu thụ"],["hư","hỏng","lỗi"],["ops","operation","operations"],["co-sale","co-sales","cosale","cosales"],["fa","finance"],["mkt","marketing"]];const SYN_BASE=SYN.map(g=>g.slice());
 const hasW=(raw,w)=>new RegExp("(^|[^\\p{L}\\p{N}])"+reEsc(w)+"(?![\\p{L}\\p{N}])","u").test(raw);
-const qCore=q=>{const raw=String(q).normalize("NFC").toLowerCase();let s=raw.replace(QPH," ");for(const g of SYN)if(g.some(w=>hasW(raw,w)))s+=" "+g.join(" ");return s};
+const nqh=t=>t.replace(/(\p{L})\s*-\s*(\p{L})/gu,"$1-$2");
+const qCore=q=>{const raw=nqh(String(q).normalize("NFC").toLowerCase());let s=raw.replace(QPH," ");for(const g of SYN)if(g.some(w=>hasW(raw,w)))s+=" "+g.join(" ");return s};
 /* nhóm khái niệm: từ đồng nghĩa tính là 1 ý khi đo độ phủ câu trả lời */
-function kwGroups(q){const raw=String(q).normalize("NFC").toLowerCase(),base=raw.replace(QPH," "),gs=[],used=new Set();
+function kwGroups(q){const raw=nqh(String(q).normalize("NFC").toLowerCase()),base=raw.replace(QPH," "),gs=[],used=new Set();
   for(const g of SYN)if(g.some(w=>hasW(raw,w))){const t=[...new Set(toks(g.join(" ")).map(strip))];t.forEach(x=>used.add(x));gs.push(t)}
   for(const w of new Set(toks(base).map(strip)))if(!STOPS.has(w)&&w.length>1&&!used.has(w))gs.push([w]);return gs}
 const kwCore=q=>[...new Set(toks(qCore(q)).map(strip).filter(w=>!STOPS.has(w)&&w.length>1))];
@@ -736,7 +737,7 @@ function mergeLines(text){const out=[];for(const raw of text.split("\n")){const 
   const cont=p&&!/^[-•+*(\d]/.test(t)&&c0===c0.toLowerCase()&&c0!==c0.toUpperCase()&&!/[.:;!?]$/.test(p);if(cont)out[out.length-1]=p+" "+t;else out.push(t)}return out}
 function keyLines(text,q,it,doc){const hd=HDR[doc]||null;const IL=it&&INTENT[it]?INTENT[it].line:null;const kw=kwCore(q),N=IDX.d.length||1;
   const idf=w=>Math.log(1+N/((IDX.df.get("a:"+w)||0)+1));const lines=mergeLines(hd?text.split("\n").filter(l=>!hd.has(l.trim())).join("\n"):text);
-  const sc=lines.map(l=>{const t=strip(l.toLowerCase());let s=0;for(const w of kw)if(new RegExp("(^|[^a-z0-9])"+reEsc(w)+"(?![a-z0-9])").test(t))s+=idf(w);for(const r of FOCUS)if(r.test(t))s+=1.5;if(IL&&IL.test(l))s+=1.2;const letters=l.replace(/[^\p{L}]/gu,"");if(l.length<25)s*=.35;if(letters&&letters===letters.toUpperCase())s*=.3;return s/(1+l.split(/\s+/).length/45)});
+  const sc=lines.map(l=>{const t=strip(l.toLowerCase());let s=0;for(const w of kw)if(new RegExp("(^|[^a-z0-9])"+reEsc(w)+"(?![a-z0-9])").test(t))s+=idf(w);for(const r of FOCUS)if(r.test(t))s+=1.5;{const lb=t.match(/^[-•+*▪]?\s*([a-z&]{2,10})\s*:/);if(lb&&kw.includes(lb[1].replace("&","")))s+=3}if(IL&&IL.test(l))s+=1.2;const letters=l.replace(/[^\p{L}]/gu,"");if(l.length<25)s*=.35;if(letters&&letters===letters.toUpperCase())s*=.3;return s/(1+l.split(/\s+/).length/45)});
   const mx=Math.max(0,...sc);if(!mx)return{lines:[],score:0,cov:0};
   const pick=sc.map((v,i)=>[v,i]).filter(x=>x[0]>=mx*.6).sort((a,b)=>b[0]-a[0]).slice(0,2).map(x=>x[1]).sort((a,b)=>a-b);
   const G=kwGroups(q),gw=g=>Math.max(...g.map(idf)),tot=G.reduce((a,g)=>a+gw(g),0)||1,bi=sc.indexOf(mx),bt=strip((lines.slice(Math.max(0,bi-1),bi+2).join(" ")+" "+(this&&this.title||"")).toLowerCase()),
@@ -764,16 +765,20 @@ function summaryOut(code){const d=DOC[code];if(!d)return{status:"notfound"};cons
 const isSumQ=q=>/(tom tat|y chinh|tong quan|noi dung chinh)/.test(strip(String(q).toLowerCase()));
 /* 6 loại câu hỏi: mỗi loại có cách ưu tiên mục SOP và dòng trả lời riêng */
 const INTENT={
-  resp:{q:/(^| )(ai|nguoi nao|bo phan nao|cap nao)( |$)|trach nhiem|phe duyet|phu trach|quyen han|nhiem vu|phan cong|duyet/,title:/trách nhiệm|nhiệm vụ|quyền hạn|phân quyền|phê duyệt|raci/i,line:/trách nhiệm|phê duyệt|duyệt|phụ trách|thực hiện|chịu|kiểm tra|giám sát|QLR|COS|CM\b|OM\b|AM\b|Manager|Director|Supervisor|Nhân viên|Phòng/i},
+  resp:{q:/(^| )(ai|nguoi nao|bo phan nao|cap nao)( |$)|can lam (gi|nhung gi)(?! (khi|neu))|lam nhung (viec )?gi(?! (khi|neu))|vai tro|trach nhiem|phe duyet|phu trach|quyen han|nhiem vu|phan cong|duyet/,title:/trách nhiệm|nhiệm vụ|quyền hạn|phân quyền|phê duyệt|raci/i,line:/trách nhiệm|phê duyệt|duyệt|phụ trách|thực hiện|chịu|kiểm tra|giám sát|QLR|COS|CM\b|OM\b|AM\b|Manager|Director|Supervisor|Nhân viên|Phòng/i},
   seq:{q:/thu tu|trinh tu|cac buoc|tung buoc|nhung buoc|gom nhung|cach lam|cach thuc|quy trinh .*(nhu the nao|ra sao)|lam the nao|huong dan/,title:/^bước|quy trình|các bước|diễn giải|hướng dẫn|nội dung|thực hiện/i,line:/^(-|\d+[.)]|bước|b\d)|→|trình tự|lần lượt|sau đó|tiếp theo/i},
   num:{q:/(^| )(bao nhieu|dinh muc|dinh luong|ty le|nhiet do|gram|ml|kg|lit|so luong|muc phi|gia|chiet khau|\d+ ?oz)( |$)/,title:/định mức|định lượng|tiêu chuẩn|thông số|bảng/i,line:/\d/},
   time:{q:/khi nao|luc nao|bao lau|dinh ky|may gio|thoi gian|thoi han|han chot|tan suat|bao gio|truoc khi|sau khi/,title:/thời gian|tần suất|lịch|định kỳ|theo thời điểm/i,line:/\d+\s*(phút|giờ|ngày|tuần|tháng|lần|p\b)|đầu ngày|cuối ngày|đầu ca|cuối ca|hằng|hàng (ngày|tuần|tháng)|định kỳ|trước|sau/i},
   inc:{q:/su co|xu ly|phat hien|(^| )bi (loi|hu|hong|chay|khet|ket|tac|mat|vo)|hu hong|khan cap|chay no|khet|bam (duong|bo|can)|lam gi khi|thi lam gi|thi lam sao|chua dat/,title:/xử lý|sự cố|diễn giải|lưu đồ|khẩn cấp|phân loại/i,line:/báo|xử lý|thông báo|liên hệ|dừng|ngắt|sơ tán|lập biên bản|ghi nhận/i}};
 function intentOf(q){const s=strip(String(q).toLowerCase());if(isSumQ(q))return"sum";for(const k of["resp","inc","num","time","seq"])if(INTENT[k].q.test(s))return k;return"gen"}
+const DEPTS=["ops","operation","fa","it","legal","mkt","marketing","f&b","hr","scm","qa","qaqc","om","am","cm","cos","qlr","bod","sale","sales","pr"];
 function respOut(q,ctx){/* gom các mục trách nhiệm / phê duyệt của SOP liên quan nhất */
   const code=ctx.only||((ctx.res||[]).map(r=>C.chunks[r.i]).find(c=>!isMeta(c))||{}).doc;if(!code)return null;
   const secs=[],seen=new Set();C.chunks.forEach((c,i)=>{if(c.doc!==code||seen.has(c.sec)||isMeta(c)||!INTENT.resp.title.test(c.title))return;seen.add(c.sec);secs.push(i)});
-  if(!secs.length)return null;const use=secs.slice(0,2);
+  if(!secs.length)return null;
+  {const raw=String(q).toLowerCase(),rl=DEPTS.filter(w=>hasW(raw,w));if(rl.length){const txt=strip(secs.map(i=>C.chunks.filter(x=>x.doc===code&&x.sec===C.chunks[i].sec).map(x=>x.text).join(" ")).join(" ").toLowerCase());
+    const alias=w=>(SYN.find(g=>g.includes(w))||[w]).map(x=>strip(x.toLowerCase()));if(!rl.some(w=>alias(w).some(a=>new RegExp("(^|[^a-z0-9])"+reEsc(a)+"(?![a-z0-9])").test(txt))))return null}}
+  const use=secs.slice(0,2);
   return{status:"answered",extractive:true,answer:"",steps:[],cits:use.map(i=>{const c=C.chunks[i],all=C.chunks.filter(x=>x.doc===code&&x.sec===c.sec).map(x=>x.text).join("\n"),kl=keyLines(all,q,"resp",code);
     return{cid:c.id,key:kl.lines,table:true,tq:focusText(all,q),quote:all.length>1500?all.slice(0,1500)+"…":all,ref:refOf(i),code,page:c.page,stitle:(c.sec==="0"?"":c.sec+" ")+c.title}}),srcs:use.map(srcMeta),conf:{pct:0,R:0,ok:0,n:0},conflict:"",rel:[]}}
 function stepsOut(q,ctx){/* SOP chia theo "Bước": liệt kê các bước theo thứ tự */
@@ -1146,6 +1151,9 @@ function mergeAll(){const all=[...BASE.docs.map(d=>({...d,src:"base"})),...UP.fi
   for(const k in VERS)VERS[k].sort((a,b)=>(+b.lbh- +a.lbh)||((b.ts||0)-(a.ts||0)));
   C.docs=Object.values(VERS).map(v=>v[0]).sort((a,b)=>a.code.localeCompare(b.code));DOC={};for(const d of C.docs)DOC[d.code]=d;
   C.chunks=[];for(const d of C.docs)C.chunks.push(...(d.src==="base"?BASE.chunks.filter(c=>c.doc===d.code):UPCH[d.key]));DOCSEC={};const ss={};for(const c of C.chunks)(ss[c.doc]=ss[c.doc]||new Set()).add(c.sec);for(const k in ss)DOCSEC[k]=ss[k].size;
+  /* trang "Tổng hợp phản hồi xác nhận SOP" của các phòng ban: không dùng để trả lời */
+  {const FB=/tổng hợp phản hồi|người phản hồi|kênh phản hồi|ngày phản hồi|nội dung phản hồi|đồng ý sop/i,ROW=/\d{1,2}\/\d{1,2}\/\d{4}/,ROW2=/email|điện thoại|nhắn tin|đồng ý|manager|director|giám đốc|trưởng phòng/i;let pv=null;
+    for(const c of C.chunks){c._fb=FB.test(c.text)||(!!pv&&pv._fb&&pv.doc===c.doc&&(pv.sec===c.sec||(ROW.test(c.text)&&ROW2.test(c.text))));pv=c}}
   HDR={};const cnt={};for(const c of C.chunks){const seen=new Set();for(const l of c.text.split("\n")){const t=l.trim();if(t.length<10||seen.has(t))continue;seen.add(t);const k=c.doc+"\u0001"+t;cnt[k]=(cnt[k]||0)+1}}
   for(const k in cnt)if(cnt[k]>=3){const[d,t]=k.split("\u0001");(HDR[d]=HDR[d]||new Set()).add(t)}build()}
 async function refreshKho(){await loadUploaded();mergeAll();fillFilters();drawKho();semAuto()}
