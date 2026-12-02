@@ -148,6 +148,7 @@ td.n{white-space:nowrap}tr.sel td{background:var(--soft)}
 .exb+.exb{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.exb .sub{margin:0 0 6px!important}
 .tsnip{cursor:zoom-in;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:6px}.tsnip .pvp{box-shadow:none}.tsnip.fig .pvp{display:block}.tsnip.fig .pvp+.pvp{border-top:1px dashed var(--line)}.tsnip canvas{max-width:none}
 .ttxt{margin:0 0 6px;padding:10px 12px;background:var(--tint);border-radius:8px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+#bmq{margin-top:10px}#bmq:empty{display:none}#bmq .r{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);font-size:13px}#bmq .r b{min-width:220px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bmq select{max-width:420px}
 #bmt tr.grp td{background:var(--tint);font-size:13px;padding-top:10px;padding-bottom:10px}#bmt tr.grp .tag{float:right}#bmt tr.hid td{color:var(--mut)}
 .fok{color:var(--grn);font-weight:700}.fno{color:var(--mut)}
 .sum{margin:6px 0 0;padding-left:22px}.sum li{margin:0 0 10px}.sum span{display:block;font-size:14.5px;font-weight:600;line-height:1.5}.sum small{display:block;font-size:12px;color:var(--mut2);margin-top:2px}
@@ -227,7 +228,7 @@ details{margin-top:6px}summary{cursor:pointer;font-size:12.5px;font-weight:700;c
 
 <section class="view" id="v-bieu-mau">
   <div class="head"><h2>Biểu mẫu</h2><span class="note" id="bmk"></span></div>
-  <div class="card panel" id="bmadd" data-am hidden><h3 style="margin:0 0 10px;font-size:14px">Thêm biểu mẫu bot chưa đọc được từ SOP</h3><div class="fg"><label>SOP<select id="bmsop"></select></label><label>Mã biểu mẫu<input type="text" id="bmcode" placeholder="không bắt buộc"></label><label>Tên biểu mẫu<input type="text" id="bmname"></label><label>File<input type="file" id="bmfile" accept=".pdf,.xlsx,.xls,.docx,.doc"></label></div><div class="acts"><button class="btn pri" id="bmok">Thêm</button><span class="note" id="bmn"></span></div></div>
+  <div class="card panel" id="bmadd" data-am hidden><div class="acts" style="margin:0;align-items:center"><label class="btn pri">Upload biểu mẫu<input type="file" id="bmfiles" multiple hidden accept=".pdf,.xlsx,.xls,.docx,.doc"></label><span class="note">Chọn một hoặc nhiều file. Bot tự gắn vào đúng biểu mẫu theo mã biểu mẫu trong tên file hoặc trong nội dung file.</span></div><div id="bmq"></div></div>
   <div class="filters"><input type="search" id="bms" placeholder="Tìm mã SOP, tên biểu mẫu" aria-label="Tìm biểu mẫu"><select id="bmf" aria-label="Tình trạng file"><option value="">Tất cả</option><option value="1">Đã có file</option><option value="0">Chưa có file</option><option value="h" data-am hidden>Đã ẩn</option></select></div>
   <div class="card tw"><table class="stack" id="bmt"><thead><tr><th style="width:160px">Mã biểu mẫu</th><th>Tên biểu mẫu</th><th style="width:130px">Tình trạng</th><th style="width:240px"></th></tr></thead><tbody></tbody></table></div>
   <p class="note">Danh sách đọc từ mục Biểu mẫu của từng SOP. "Đã có file" là AM đã tải file biểu mẫu lên chatbot, mọi tài khoản tải về được.</p>
@@ -521,11 +522,11 @@ function drawForms(){const s=strip(($("#bms").value||"").toLowerCase()),f=$("#bm
       if(hid){st='<span class="st">Đã ẩn</span>';act=`<button class="lnk" data-fshow="${key}">Khôi phục</button>`}
       else{st=x.url?'<span class="st ok">Đã có file</span>':'<span class="st">Chưa có file</span>';
         const dlb=x.url?`<button class="lnk" data-fdl="${key}">Tải về (${fext(x.fname)})</button>`:"";
-        act=S.am?[dlb,`<label class="lnk">${x.url?"Thay file":"Tải file lên"}<input type="file" hidden data-fup="${key}"></label>`,`<button class="lnk" data-fhide="${key}" style="color:var(--red)">Ẩn</button>`].filter(Boolean).join(" · "):dlb}
+        act=S.am?[dlb,`<button class="lnk" data-fhide="${key}" style="color:var(--red)">Ẩn</button>`].filter(Boolean).join(" · "):dlb}
       out.push(`<tr${hid?' class="hid"':""}><td class="n">${esc(x.code||"–")}</td><td>${esc(x.name)}</td><td class="n">${st}</td><td class="n">${act}</td></tr>`)}}
   $("#bmk").textContent=`${tot} biểu mẫu · ${has} đã có file · ${tot-has} chưa có`;
   $("#bmt tbody").innerHTML=out.length?out.join(""):`<tr><td colspan="4">${hid?"Không có biểu mẫu nào đang ẩn.":"Chưa có biểu mẫu khớp bộ lọc."}</td></tr>`;
-  if($("#bmsop").options.length!==C.docs.length)$("#bmsop").innerHTML=C.docs.map(d=>`<option value="${esc(d.code)}">${esc((d.code+" · "+d.title).slice(0,80))}</option>`).join("")}
+}
 function formsBlock(code){const fs=formsOf(code);if(!fs.length)return"";return`<h4 class="note">Biểu mẫu đi kèm</h4><ul class="secs">${fs.map(x=>`<li>${esc(x.code?x.code+" · ":"")}${esc(x.name)} <span class="tag">${fBtns(code,x,"vbtn")}</span></li>`).join("")}</ul>`}
 function formOut(q,ctx){const code=ctx.only||((ctx.res||[]).map(r=>C.chunks[r.i]).find(c=>!isMeta(c))||{}).doc;if(!code||!DOC[code])return null;const fs=formsOf(code);if(!fs.length)return null;
   return{status:"answered",extractive:true,forms:{code,title:DOC[code].title,items:fs.map(x=>({id:x.id,code:x.code||"",name:x.name}))},answer:"",steps:[],cits:[],srcs:[],conf:{pct:0,R:0,ok:0,n:0},conflict:"",rel:[]}}
@@ -535,11 +536,41 @@ $("#bmt").addEventListener("change",async e=>{const i=e.target.closest("[data-fu
   try{await formUp(c,id,f);drawForms()}catch(x){cell.textContent="Lỗi: "+(x&&x.message||"không tải lên được")}});
 $("#bmt").addEventListener("click",async e=>{const r=e.target.closest("[data-fshow]");if(r&&ST){const[c,id]=r.dataset.fshow.split("|"),ck=fkey(c),cur={...(((FORMS[ck]||{}).items||{})[id]||{})};delete cur.hide;cur.ts=Date.now();r.textContent="Đang khôi phục…";try{await ST.formSet(ck,id,cur);formPut(ck,id,cur)}catch{}drawForms();return}const h=e.target.closest("[data-fhide]");if(!h||!ST)return;if(!h.dataset.sure){h.dataset.sure="1";h.textContent="Ẩn mục này?";return}
   const[c,id]=h.dataset.fhide.split("|"),ck=fkey(c),cur=((FORMS[ck]||{}).items||{})[id]||{},o={...cur,hide:true,ts:Date.now()};try{await ST.formSet(ck,id,o);formPut(ck,id,o)}catch{}drawForms()});
-$("#bmok").addEventListener("click",async()=>{const code=$("#bmsop").value,name=$("#bmname").value.trim(),fc=$("#bmcode").value.trim(),f=$("#bmfile").files[0],n=$("#bmn");
-  if(!code||!name){n.textContent="Chọn SOP và nhập tên biểu mẫu.";return}if(!ST){n.textContent="Chưa kết nối nơi lưu dữ liệu.";return}
-  const id=fid(fc+name+"|m"),extra={manual:true,name,code:fc};n.textContent="Đang lưu…";
-  try{if(f)await formUp(code,id,f,extra);else{const ck=fkey(code);await ST.formSet(ck,id,extra);formPut(ck,id,extra)}$("#bmname").value="";$("#bmcode").value="";$("#bmfile").value="";n.textContent="Đã thêm.";drawForms()}
-  catch(x){n.textContent="Không lưu được: "+(x&&x.message||"lỗi")}});
+/* Upload nhiều file biểu mẫu: tự gắn vào đúng biểu mẫu theo mã (tên file → nội dung file) rồi tới tên */
+const fnorm=t=>strip(String(t||"").toUpperCase()).replace(/[^A-Z0-9]/g,"");
+const ftok=t=>strip(String(t||"").toLowerCase()).split(/[^a-z0-9]+/).filter(w=>w.length>1&&!/^(bm|file|mau|bieu|form|v\d+|final|copy|ban)$/.test(w));
+let BMQ=[];
+function formPool(){const out=[];for(const d of C.docs)if(canSee(d.code))for(const x of formsOf(d.code))out.push({d,x});return out}
+function formMatch(name,text){const pool=formPool(),fn=fnorm(name.replace(/\.[^.]+$/,"")),tn=fnorm(text||"");let best=null;
+  const put=(p,sc,why)=>{if(!best||sc>best.sc)best={...p,sc,why}};
+  for(const p of pool){const c=fnorm(p.x.code);if(c.length>=6){if(fn.includes(c))put(p,200+c.length,"mã trong tên file");else if(tn.includes(c))put(p,150+c.length,"mã trong nội dung file")}}
+  if(best)return best;
+  const sop=C.docs.find(d=>fn.includes(fnorm(d.code))),ft=new Set(ftok(name.replace(/\.[^.]+$/,"")+" "+String(text||"").slice(0,300)));
+  for(const p of pool){if(sop&&p.d.code!==sop.code)continue;const nt=ftok(p.x.name);if(nt.length<2)continue;const r=nt.filter(w=>ft.has(w)).length/nt.length;if(r>=.7)put(p,r*100,"tên biểu mẫu")}
+  return best}
+async function formFileText(f){const n=f.name.toLowerCase();try{
+  if(n.endsWith(".pdf"))return(await pdfPages(f)).slice(0,3).map(p=>p.text).join("\n");
+  if(/\.(xlsx|xls)$/.test(n))return(await xlsSheets(f)).map(x=>x.text).join("\n").slice(0,6000);
+  if(n.endsWith(".docx"))return(await docxText(f)).slice(0,6000)}catch{}return""}
+function drawBmq(){const pool=formPool(),opts=`<option value="">Chọn biểu mẫu…</option>`+C.docs.filter(d=>canSee(d.code)).map(d=>`<optgroup label="${esc(d.code)}">${pool.filter(p=>p.d.code===d.code).map(p=>`<option value="${esc(d.code)}|${esc(p.x.id)}">${esc((p.x.code?p.x.code+" · ":"")+p.x.name).slice(0,90)}</option>`).join("")}<option value="${esc(d.code)}|+">+ Biểu mẫu mới của ${esc(d.code)}</option></optgroup>`).join("");
+  $("#bmq").innerHTML=BMQ.map((it,i)=>{let r=`<b title="${esc(it.f.name)}">${esc(it.f.name)}</b>`;
+    if(it.state==="wait")r+='<span class="st">Đang chờ</span>';else if(it.state==="read")r+='<span class="st">Đang đọc file…</span>';else if(it.state==="up")r+='<span class="st">Đang tải lên…</span>';
+    else if(it.state==="ok")r+=`<span class="st ok">${it.rep?"Đã thay file cũ":"Đã gắn"}</span><span>${esc(it.to)}</span><span class="note">theo ${esc(it.why)}</span>`;
+    else if(it.state==="err")r+=`<span class="st warn">Lỗi</span><span class="note">${esc(it.err)}</span>`;
+    else r+=`<span class="st need">Chưa khớp biểu mẫu nào</span><select data-bmi="${i}">${opts}</select><button class="btn" data-bmgo="${i}">Gắn</button>`;
+    return`<div class="r">${r}</div>`}).join("")+(BMQ.length&&BMQ.every(x=>x.state==="ok"||x.state==="err")?'<div class="r"><button class="lnk" id="bmqx">Xóa danh sách này</button></div>':"")}
+async function bmPut(it,code,id,why){const d=DOC[code],x=formsOf(code).find(y=>y.id===id);it.state="up";drawBmq();
+  try{const extra=x?{}:{manual:true,code:(it.f.name.match(FCODE)||[])[1]||"",name:it.f.name.replace(/\.[^.]+$/,"").slice(0,140)};it.rep=!!(x&&x.url);
+    await formUp(code,id,it.f,extra);it.state="ok";it.why=why;it.to=code+" · "+((x&&(x.code?x.code+" · ":""))||(extra.code?extra.code+" · ":""))+((x&&x.name)||extra.name)}
+  catch(e){it.state="err";it.err=e&&e.message||"không tải lên được"}drawBmq();drawForms()}
+$("#bmfiles").addEventListener("change",async e=>{const list=[...e.target.files];e.target.value="";if(!list.length)return;if(!ST){$("#bmq").innerHTML='<p class="warn">Chưa kết nối nơi lưu dữ liệu.</p>';return}
+  BMQ=BMQ.filter(x=>x.state!=="ok"&&x.state!=="err").concat(list.map(f=>({f,state:"wait"})));drawBmq();
+  for(const it of BMQ){if(it.state!=="wait")continue;if(it.f.size>15*1048576){it.state="err";it.err="file lớn hơn 15 MB";drawBmq();continue}
+    let m=formMatch(it.f.name,"");if(!m){it.state="read";drawBmq();m=formMatch(it.f.name,await formFileText(it.f))}
+    if(m)await bmPut(it,m.d.code,m.x.id,m.why);else{it.state="pick";drawBmq()}}});
+$("#bmq").addEventListener("click",async e=>{if(e.target.id==="bmqx"){BMQ=BMQ.filter(x=>x.state!=="ok"&&x.state!=="err");drawBmq();return}
+  const g=e.target.closest("[data-bmgo]");if(!g)return;const i=+g.dataset.bmgo,it=BMQ[i],v=$(`#bmq select[data-bmi="${i}"]`).value;if(!v)return;let[code,id]=v.split("|");
+  if(id==="+")id=fid((it.f.name.match(FCODE)||[""])[0]+it.f.name+"|m");await bmPut(it,code,id,"AM chọn")});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fdl]");if(b){e.preventDefault();const[c,id]=b.dataset.fdl.split("|");formDl(c,id,b)}});
 
 /* ---------- Xuất biểu mẫu ra Word / Excel: lấy trang mẫu in sẵn trong SOP (sau mục Biểu mẫu). File AM tải lên thì tải đúng định dạng gốc ---------- */
